@@ -1,0 +1,31 @@
+{
+  "header": {
+    "welcomeBack": "Welcome Back, {{username}}!",
+    "subtitle": "What would you like to watch today?"
+  },
+  "institutionalDetails": {
+    "title": "Institutional Details",
+    "institutionName": "Institution Name",
+    "headOfInstitution": "Head of Institution",
+    "deviceId": "Device ID",
+    "activationKey": "Activation Key",
+    "expiration": "Expiration",
+    "expired": "Expired",
+    "expiresToday": "Expires today",
+    "expiresInOneDay": "Expires in 1 day",
+    "expiresInDays": "Expires in {{count}} days"
+  },
+  "partnerCard": {
+    "title": "Our Partner",
+    "partnerName": "Partner Name",
+    "contact": "Contact"
+  },
+  "quickAccess": {
+    "title": "Quick Access"
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "folder": "Folder"
+  },
+  "defaultUsername": "User"
+}

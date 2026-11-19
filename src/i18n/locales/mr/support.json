@@ -1,0 +1,65 @@
+{
+  "yourActivationPartner": "तुमचे सक्रियता भागीदार",
+  "gst": "GST: {{value}}",
+  "cin": "CIN: {{value}}",
+  "fields": {
+    "yourName": "तुमचे नाव",
+    "yourNamePlaceholder": "तुमचे नाव टाका",
+    "emailAddress": "ईमेल पत्ता",
+    "emailPlaceholder": "तुमचा ईमेल टाका",
+    "subject": "विषय",
+    "subjectPlaceholder": "तुमची समस्या थोडक्यात सांगा",
+    "description": "वर्णन",
+    "descriptionPlaceholder": "तुम्हाला येत असलेल्या समस्येबद्दल अधिक सांगा"
+  },
+  "attachments": {
+    "label": "स्क्रीनशॉट",
+    "hint": "तुमच्या गॅलरीतून फोटो जोडा. फोटो जोडल्यास खालील वर्णन थोडक्यात देता येईल.",
+    "choosePhotos": "फोटो निवडा",
+    "removeImage": "फोटो काढा"
+  },
+  "submit": "सपोर्ट तिकीट तयार करा",
+  "validation": {
+    "nameRequired": "नाव आवश्यक आहे",
+    "emailRequired": "ईमेल आवश्यक आहे",
+    "emailInvalid": "वैध ईमेल पत्ता टाका",
+    "subjectRequired": "विषय आवश्यक आहे",
+    "descriptionRequired": "वर्णन आवश्यक आहे",
+    "descriptionTooShort": "वर्णन किमान 10 अक्षरांचे असावे"
+  },
+  "alerts": {
+    "permissionNeededTitle": "परवानगी आवश्यक",
+    "permissionNeededMessage": "फोटो जोडण्यासाठी गॅलरीची परवानगी आवश्यक आहे.",
+    "limitReachedTitle": "मर्यादा पूर्ण",
+    "limitReachedMessage": "तुम्ही जास्तीत जास्त {{max}} फोटो जोडू शकता.",
+    "photosErrorTitle": "फोटो उघडता आले नाहीत",
+    "photosErrorMessage": "तुमची गॅलरी उघडताना काहीतरी चूक झाली. कृपया पुन्हा प्रयत्न करा.",
+    "validationErrorTitle": "माहिती तपासा",
+    "validationErrorMessage": "कृपया हायलाइट केलेली फील्ड दुरुस्त करा.",
+    "ticketRaisedTitle": "तिकीट तयार झाले",
+    "ticketRaisedMessage": "तुमचे सपोर्ट तिकीट यशस्वीरित्या तयार झाले आहे.\nसंदर्भ: {{reference}}\n\nआमची टीम लवकरच तुमच्याशी संपर्क साधेल.",
+    "sendFailedTitle": "तुमचे तिकीट पाठवता आले नाही",
+    "sendFailedMessage": "कृपया तुमचे इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा. तुमची माहिती येथेच आहे."
+  },
+  "myTickets": {
+    "title": "माझी तिकिटे",
+    "status": {
+      "open": "खुले",
+      "in_progress": "प्रगतीत",
+      "resolved": "सोडवले"
+    },
+    "raisedOn": "{{date}} रोजी नोंदवले",
+    "updated": "अद्ययावत",
+    "loadFailed": "तुमची तिकिटे लोड करता आली नाहीत.",
+    "retry": "पुन्हा प्रयत्न करा",
+    "updatesA11y_one": "{{count}} तिकीट अद्यतन",
+    "updatesA11y_other": "{{count}} तिकीट अद्यतने"
+  },
+  "newTicket": {
+    "raise": "तिकीट नोंदवा",
+    "title": "नवीन तिकीट",
+    "cancel": "रद्द करा",
+    "firstTitle": "तिकीट नोंदवा",
+    "firstSubtitle": "काय अडचण आहे ते सांगा, सहाय्य टीम ते तपासेल."
+  }
+}

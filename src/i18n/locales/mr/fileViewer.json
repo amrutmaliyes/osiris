@@ -1,0 +1,82 @@
+{
+  "video": {
+    "unknownPlaybackError": "अज्ञात प्लेबॅक त्रुटी",
+    "playbackErrorPrefix": "व्हिडिओ प्लेबॅक त्रुटी: {{message}}",
+    "failedToPlay": "व्हिडिओ प्ले करता आला नाही",
+    "errorLoadingVideo": "व्हिडिओ लोड करताना त्रुटी: {{error}}",
+    "source": "स्रोत: {{uri}}",
+    "retry": "पुन्हा प्रयत्न करा",
+    "close": "बंद करा",
+    "failedToRestart": "व्हिडिओ पुन्हा सुरू करता आला नाही",
+    "goBack": "मागे जा",
+    "back": "मागे"
+  },
+  "encryptedVideo": {
+    "playbackError": "व्हिडिओ प्लेबॅक त्रुटी",
+    "nativeViewUnavailable": "नेटिव्ह व्हिडिओ व्ह्यू उपलब्ध नाही",
+    "type": "प्रकार: {{type}}",
+    "androidOnly": "एन्क्रिप्टेड व्हिडिओ स्ट्रीमिंग फक्त Android वर उपलब्ध आहे.",
+    "preparing": "सुरक्षित व्हिडिओ तयार होत आहे..."
+  },
+  "pdf": {
+    "failedToLoad": "PDF लोड करता आली नाही",
+    "couldNotLoad": "PDF फाइल लोड करता आली नाही",
+    "loading": "PDF लोड होत आहे...",
+    "page": "पान {{page}} / {{total}}"
+  },
+  "quiz": {
+    "noContent": "प्रश्नमंजुषेची सामग्री उपलब्ध नाही",
+    "failedToLoadPrefix": "प्रश्नमंजुषा लोड करता आली नाही: {{message}}",
+    "loading": "प्रश्नमंजुषा लोड होत आहे...",
+    "noData": "प्रश्नमंजुषेचा डेटा उपलब्ध नाही",
+    "title": "प्रश्नमंजुषा!",
+    "question": "प्रश्न {{current}} / {{total}}",
+    "previous": "मागील",
+    "next": "पुढील",
+    "correct": "बरोबर! 🎉",
+    "incorrect": "चूक! ❌",
+    "correctAnswer": "बरोबर उत्तर: {{answer}}",
+    "restartQuiz": "प्रश्नमंजुषा पुन्हा सुरू करा",
+    "nextQuestion": "पुढील प्रश्न",
+    "complete": "प्रश्नमंजुषा पूर्ण!",
+    "youDidAmazing": "खूप छान केलेत!",
+    "tryAgain": "पुन्हा प्रयत्न करा"
+  },
+  "errorModal": {
+    "unableToLoad": "अनेक प्रयत्नांनंतरही फाइल लोड करता आली नाही. कृपया नंतर पुन्हा प्रयत्न करा.",
+    "decryptFailed": "फाइल डिक्रिप्ट करता आली नाही. फाइल एन्क्रिप्टेड आहे का ते तपासा.",
+    "unknownError": "अज्ञात त्रुटी आली",
+    "maxRetriesReached": "कमाल प्रयत्न पूर्ण झाले",
+    "errorLoadingFile": "फाइल लोड करताना त्रुटी",
+    "attempt": "प्रयत्न {{current}} / {{max}}",
+    "tryAgain": "पुन्हा प्रयत्न करा",
+    "retry": "पुन्हा प्रयत्न करा",
+    "close": "बंद करा"
+  },
+  "loadingModal": {
+    "loading": "लोड होत आहे...",
+    "subtext": "फाइलच्या आकारानुसार याला थोडा वेळ लागू शकतो."
+  },
+  "fileViewer": {
+    "maxRetriesReached": "कमाल प्रयत्न पूर्ण झाले. कृपया नंतर पुन्हा प्रयत्न करा.",
+    "androidOnly": "फाइल डिक्रिप्शन सध्या फक्त Android वर उपलब्ध आहे",
+    "failedToLoadFile": "फाइल लोड करता आली नाही",
+    "failedToDecryptFile": "फाइल डिक्रिप्ट करता आली नाही",
+    "failedToProcessFile": "फाइलवर प्रक्रिया करता आली नाही",
+    "unsupportedFileType": "असमर्थित फाइल प्रकार: {{type}}",
+    "unknown": "अज्ञात",
+    "couldNotDisplay": "फाइल दाखवता आली नाही: {{message}}",
+    "failedToRender": "फाइल दाखवता आली नाही"
+  },
+  "quickAccess": {
+    "open": "धड्याची संसाधने उघडा",
+    "close": "बंद करा",
+    "back": "श्रेणींकडे परत",
+    "maximize": "मोठे करा",
+    "restore": "स्प्लिट व्ह्यू परत आणा",
+    "onScreen": "स्क्रीनवर",
+    "nowPlaying": "आता सुरू आहे",
+    "fileCount_one": "{{count}} फाइल",
+    "fileCount_other": "{{count}} फाइल"
+  }
+}

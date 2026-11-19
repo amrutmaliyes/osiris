@@ -1,0 +1,82 @@
+{
+  "video": {
+    "unknownPlaybackError": "తెలియని ప్లేబ్యాక్ లోపం",
+    "playbackErrorPrefix": "వీడియో ప్లేబ్యాక్ లోపం: {{message}}",
+    "failedToPlay": "వీడియోను ప్లే చేయడం విఫలమైంది",
+    "errorLoadingVideo": "వీడియో లోడ్ చేయడంలో లోపం: {{error}}",
+    "source": "మూలం: {{uri}}",
+    "retry": "మళ్లీ ప్రయత్నించండి",
+    "close": "మూసివేయి",
+    "failedToRestart": "వీడియోను పునఃప్రారంభించడం విఫలమైంది",
+    "goBack": "వెనక్కి వెళ్లండి",
+    "back": "వెనుకకు"
+  },
+  "encryptedVideo": {
+    "playbackError": "వీడియో ప్లేబ్యాక్ లోపం",
+    "nativeViewUnavailable": "నేటివ్ వీడియో వ్యూ అందుబాటులో లేదు",
+    "type": "రకం: {{type}}",
+    "androidOnly": "ఎన్‌క్రిప్ట్ చేసిన వీడియో స్ట్రీమింగ్ Android లో మాత్రమే అందుబాటులో ఉంది.",
+    "preparing": "సురక్షిత వీడియోను సిద్ధం చేస్తోంది..."
+  },
+  "pdf": {
+    "failedToLoad": "PDF లోడ్ చేయడం విఫలమైంది",
+    "couldNotLoad": "PDF ఫైల్‌ను లోడ్ చేయలేకపోయాము",
+    "loading": "PDF లోడ్ అవుతోంది...",
+    "page": "పేజీ {{page}} / {{total}}"
+  },
+  "quiz": {
+    "noContent": "క్విజ్ కంటెంట్ అందుబాటులో లేదు",
+    "failedToLoadPrefix": "క్విజ్ లోడ్ చేయడం విఫలమైంది: {{message}}",
+    "loading": "క్విజ్ లోడ్ అవుతోంది...",
+    "noData": "క్విజ్ డేటా అందుబాటులో లేదు",
+    "title": "క్విజ్ సమయం!",
+    "question": "ప్రశ్న {{current}} / {{total}}",
+    "previous": "మునుపటి",
+    "next": "తదుపరి",
+    "correct": "సరైనది! 🎉",
+    "incorrect": "తప్పు! ❌",
+    "correctAnswer": "సరైన సమాధానం: {{answer}}",
+    "restartQuiz": "క్విజ్‌ను మళ్లీ ప్రారంభించండి",
+    "nextQuestion": "తదుపరి ప్రశ్న",
+    "complete": "క్విజ్ పూర్తయింది!",
+    "youDidAmazing": "మీరు అద్భుతంగా చేశారు!",
+    "tryAgain": "మళ్లీ ప్రయత్నించండి"
+  },
+  "errorModal": {
+    "unableToLoad": "అనేక ప్రయత్నాల తర్వాత కూడా ఫైల్‌ను లోడ్ చేయలేకపోయాము. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.",
+    "decryptFailed": "ఫైల్‌ను డీక్రిప్ట్ చేయడం విఫలమైంది. ఫైల్ ఎన్‌క్రిప్ట్ చేయబడిందో లేదో తనిఖీ చేయండి.",
+    "unknownError": "తెలియని లోపం జరిగింది",
+    "maxRetriesReached": "గరిష్ట ప్రయత్నాలు పూర్తయ్యాయి",
+    "errorLoadingFile": "ఫైల్ లోడ్ చేయడంలో లోపం",
+    "attempt": "ప్రయత్నం {{current}} / {{max}}",
+    "tryAgain": "మళ్లీ ప్రయత్నించండి",
+    "retry": "మళ్లీ ప్రయత్నించండి",
+    "close": "మూసివేయి"
+  },
+  "loadingModal": {
+    "loading": "లోడ్ అవుతోంది...",
+    "subtext": "ఫైల్ పరిమాణాన్ని బట్టి దీనికి కొంత సమయం పట్టవచ్చు."
+  },
+  "fileViewer": {
+    "maxRetriesReached": "గరిష్ట ప్రయత్నాలు పూర్తయ్యాయి. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.",
+    "androidOnly": "ప్రస్తుతం ఫైల్ డీక్రిప్షన్ Android లో మాత్రమే మద్దతు ఉంది",
+    "failedToLoadFile": "ఫైల్‌ను లోడ్ చేయడం విఫలమైంది",
+    "failedToDecryptFile": "ఫైల్‌ను డీక్రిప్ట్ చేయడం విఫలమైంది",
+    "failedToProcessFile": "ఫైల్‌ను ప్రాసెస్ చేయడం విఫలమైంది",
+    "unsupportedFileType": "మద్దతు లేని ఫైల్ రకం: {{type}}",
+    "unknown": "తెలియదు",
+    "couldNotDisplay": "ఫైల్‌ను చూపించలేకపోయాము: {{message}}",
+    "failedToRender": "ఫైల్‌ను ప్రదర్శించడం విఫలమైంది"
+  },
+  "quickAccess": {
+    "open": "అధ్యాయ వనరులను తెరవండి",
+    "close": "మూసివేయి",
+    "back": "వర్గాలకు తిరిగి వెళ్లండి",
+    "maximize": "పెద్దదిగా చేయి",
+    "restore": "విభజిత వీక్షణను పునరుద్ధరించు",
+    "onScreen": "తెరపై",
+    "nowPlaying": "ఇప్పుడు ప్లే అవుతోంది",
+    "fileCount_one": "{{count}} ఫైల్",
+    "fileCount_other": "{{count}} ఫైల్‌లు"
+  }
+}

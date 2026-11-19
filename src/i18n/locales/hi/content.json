@@ -1,0 +1,58 @@
+{
+  "tabs": {
+    "home": "होम",
+    "dashboard": "डैशबोर्ड",
+    "explore": "एक्सप्लोर",
+    "coreSkills": "मुख्य कौशल",
+    "assessments": "मूल्यांकन",
+    "progress": "प्रगति",
+    "overview": "अवलोकन",
+    "support": "सहायता",
+    "settings": "सेटिंग्स",
+    "termsOfService": "सेवा की शर्तें",
+    "privacyPolicy": "गोपनीयता नीति",
+    "subscriptions": "सदस्यताएँ",
+    "partner": "भागीदार",
+    "digitalLibrary": "डिजिटल लाइब्रेरी"
+  },
+  "explore": {
+    "loadingContent": "सामग्री लोड हो रही है...",
+    "noContentPath": "कोई सामग्री पथ उपलब्ध नहीं है",
+    "noInternetHeading": "इंटरनेट कनेक्शन नहीं है",
+    "noInternetSubheading": "एक्सप्लोर देखने के लिए इंटरनेट से जुड़ें।"
+  },
+  "skills": {
+    "onlineOnlyHeading": "इंटरनेट कनेक्शन नहीं है",
+    "onlineOnlySubheading": "मुख्य कौशल देखने के लिए इंटरनेट से जुड़ें।"
+  },
+  "assessments": {
+    "title": "असाइनमेंट",
+    "subtitle": "खोलने के लिए किसी प्रश्नपत्र पर टैप करें",
+    "emptyHeading": "अभी कोई असाइनमेंट नहीं",
+    "emptySubheading": "आपकी कक्षाओं के लिए दिए गए प्रश्नपत्र यहाँ दिखाई देंगे।",
+    "minutes": "{{count}} मिनट",
+    "marks_one": "{{count}} अंक",
+    "marks_other": "{{count}} अंक",
+    "questions_one": "{{count}} प्रश्न",
+    "questions_other": "{{count}} प्रश्न",
+    "close": "बंद करें",
+    "noInternetHeading": "इंटरनेट कनेक्शन नहीं है",
+    "noInternetSubheading": "सौंपे गए आकलन देखने के लिए इंटरनेट से जुड़ें।"
+  },
+  "tableOfContents": {
+    "noInternetHeading": "इंटरनेट कनेक्शन नहीं है",
+    "noInternetSubheading": "विषय-सूची देखने के लिए इंटरनेट से जुड़ें।",
+    "comingSoonHeading": "जल्द आ रहा है",
+    "comingSoonSubheading": "विषय-सूची यहाँ जल्द ही उपलब्ध होगी।"
+  },
+  "digitalLibrary": {
+    "onlineOnlyHeading": "इंटरनेट कनेक्शन नहीं है",
+    "onlineOnlySubheading": "डिजिटल लाइब्रेरी देखने के लिए इंटरनेट से जुड़ें।"
+  },
+  "offlineSection": {
+    "missingHeading": "इस टैब के लिए कोई फ़ोल्डर नहीं",
+    "missingSubheading": "सेटिंग्स में चुने गए सामग्री फ़ोल्डर के अंदर \"{{folder}}\" नाम का फ़ोल्डर जोड़ें, या टॉगल को ऑनलाइन पर करें।",
+    "unreadableHeading": "सामग्री फ़ोल्डर नहीं खुल सका",
+    "unreadableSubheading": "ऐप के पास अब सामग्री फ़ोल्डर तक पहुँच नहीं है। सेटिंग्स में इसे फिर से चुनें।"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "tabs": {
+    "home": "ಮುಖಪುಟ",
+    "dashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    "explore": "ಎಕ್ಸ್‌ಪ್ಲೋರ್",
+    "coreSkills": "ಪ್ರಮುಖ ಕೌಶಲ್ಯಗಳು",
+    "assessments": "ಮೌಲ್ಯಮಾಪನಗಳು",
+    "progress": "ಪ್ರಗತಿ",
+    "overview": "ಅವಲೋಕನ",
+    "support": "ಬೆಂಬಲ",
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "termsOfService": "ಸೇವಾ ನಿಯಮಗಳು",
+    "privacyPolicy": "ಗೌಪ್ಯತಾ ನೀತಿ",
+    "subscriptions": "ಚಂದಾದಾರಿಕೆಗಳು",
+    "partner": "ಪಾಲುದಾರ",
+    "digitalLibrary": "ಡಿಜಿಟಲ್ ಲೈಬ್ರರಿ"
+  },
+  "explore": {
+    "loadingContent": "ವಿಷಯ ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+    "noContentPath": "ಯಾವುದೇ ವಿಷಯ ಮಾರ್ಗ ಲಭ್ಯವಿಲ್ಲ",
+    "noInternetHeading": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ",
+    "noInternetSubheading": "ಎಕ್ಸ್‌ಪ್ಲೋರ್ ವೀಕ್ಷಿಸಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಪಡಿಸಿ."
+  },
+  "skills": {
+    "onlineOnlyHeading": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ",
+    "onlineOnlySubheading": "ಪ್ರಮುಖ ಕೌಶಲ್ಯಗಳನ್ನು ವೀಕ್ಷಿಸಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಪಡಿಸಿ."
+  },
+  "assessments": {
+    "title": "ಅಸೈನ್‌ಮೆಂಟ್‌ಗಳು",
+    "subtitle": "ತೆರೆಯಲು ಪ್ರಶ್ನೆಪತ್ರಿಕೆಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ",
+    "emptyHeading": "ಇನ್ನೂ ಯಾವುದೇ ಅಸೈನ್‌ಮೆಂಟ್‌ಗಳಿಲ್ಲ",
+    "emptySubheading": "ನಿಮ್ಮ ತರಗತಿಗಳಿಗೆ ನೀಡಲಾದ ಪ್ರಶ್ನೆಪತ್ರಿಕೆಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+    "minutes": "{{count}} ನಿಮಿಷ",
+    "marks_one": "{{count}} ಅಂಕ",
+    "marks_other": "{{count}} ಅಂಕಗಳು",
+    "questions_one": "{{count}} ಪ್ರಶ್ನೆ",
+    "questions_other": "{{count}} ಪ್ರಶ್ನೆಗಳು",
+    "close": "ಮುಚ್ಚಿ",
+    "noInternetHeading": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ",
+    "noInternetSubheading": "ನಿಯೋಜಿತ ಮೌಲ್ಯಮಾಪನಗಳನ್ನು ನೋಡಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಪಡಿಸಿ."
+  },
+  "tableOfContents": {
+    "noInternetHeading": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ",
+    "noInternetSubheading": "ವಿಷಯ ಸೂಚಿಯನ್ನು ವೀಕ್ಷಿಸಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಪಡಿಸಿ.",
+    "comingSoonHeading": "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ",
+    "comingSoonSubheading": "ವಿಷಯ ಸೂಚಿ ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿ ಲಭ್ಯವಿರುತ್ತದೆ."
+  },
+  "digitalLibrary": {
+    "onlineOnlyHeading": "ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ",
+    "onlineOnlySubheading": "ಡಿಜಿಟಲ್ ಲೈಬ್ರರಿಯನ್ನು ವೀಕ್ಷಿಸಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಪಡಿಸಿ."
+  },
+  "offlineSection": {
+    "missingHeading": "ಈ ಟ್ಯಾಬ್‌ಗೆ ಯಾವುದೇ ಫೋಲ್ಡರ್ ಇಲ್ಲ",
+    "missingSubheading": "ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಿದ ವಿಷಯ ಫೋಲ್ಡರ್‌ನೊಳಗೆ \"{{folder}}\" ಹೆಸರಿನ ಫೋಲ್ಡರ್ ಸೇರಿಸಿ, ಅಥವಾ ಟಾಗಲ್ ಅನ್ನು ಆನ್‌ಲೈನ್‌ಗೆ ಬದಲಿಸಿ.",
+    "unreadableHeading": "ವಿಷಯ ಫೋಲ್ಡರ್ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
+    "unreadableSubheading": "ಆ್ಯಪ್‌ಗೆ ಇನ್ನು ಮುಂದೆ ವಿಷಯ ಫೋಲ್ಡರ್‌ಗೆ ಪ್ರವೇಶವಿಲ್ಲ. ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಅದನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ."
+  }
+}

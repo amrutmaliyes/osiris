@@ -1,0 +1,107 @@
+{
+  "contentTypeLabels": {
+    "video": "व्हिडिओ",
+    "pdf": "पुस्तके",
+    "quiz": "प्रश्नमंजुषा",
+    "image": "चित्रे",
+    "other": "इतर"
+  },
+  "eventTypeLabels": {
+    "opened": "उघडले",
+    "checkpoint": "सुरू ठेवले",
+    "completed": "पूर्ण केले",
+    "closed": "बंद केले",
+    "quiz_answer": "उत्तर दिले",
+    "quiz_completed": "प्रश्नमंजुषा पूर्ण",
+    "error": "प्लेबॅक समस्या"
+  },
+  "errors": {
+    "noUser": "लॉग इन केलेला वापरकर्ता आढळला नाही. कृपया पुन्हा लॉग इन करा.",
+    "unableToLoad": "प्रगती लोड करता आली नाही."
+  },
+  "loadingInsights": "तुमची शिकण्याची माहिती लोड होत आहे...",
+  "hero": {
+    "title": "तुमची शिकण्याची प्रगती",
+    "last7Days": "मागील 7 दिवसांचा आढावा",
+    "classOverview": "{{className}} आढावा",
+    "minutes": "मिनिटे",
+    "completed": "पूर्ण",
+    "exportAccessibilityLabel": "प्रगती अहवाल पर्याय"
+  },
+  "folderFilter": {
+    "title": "फोल्डर फिल्टर",
+    "hint": "बरेच फोल्डर असल्यास बाजूला स्वाइप करा किंवा बाण वापरा.",
+    "all": "सर्व",
+    "scrollLeft": "फोल्डर डावीकडे सरकवा",
+    "scrollRight": "फोल्डर उजवीकडे सरकवा"
+  },
+  "continueLearning": {
+    "title": "शिकणे सुरू ठेवा",
+    "empty": "येथे प्रगती पाहण्यासाठी सामग्री पाहणे किंवा वाचणे सुरू करा.",
+    "percentComplete": "{{percent}}% पूर्ण",
+    "completedSuffix": " - पूर्ण"
+  },
+  "byContentType": {
+    "title": "सामग्री प्रकारानुसार",
+    "empty": "अद्याप कोणतीही सामग्री वापरलेली नाही.",
+    "done": "{{completed}}/{{total}} पूर्ण",
+    "description": "साहित्याच्या प्रकारानुसार तुमची प्रगती: व्हिडिओ, पुस्तके (PDF), प्रश्नमंजुषा आणि चित्रे."
+  },
+  "byFolder": {
+    "title": "बोर्ड / इयत्ता फोल्डरनुसार",
+    "empty": "लायब्ररी फोल्डरनुसार अद्याप कोणतीही क्रिया नाही.",
+    "done": "{{completed}}/{{total}} पूर्ण",
+    "minSpent": "{{minutes}} मिनिटे - सरासरी {{percent}}% प्रगती",
+    "lastActivity": "शेवटची क्रिया: {{date}}",
+    "notAvailable": "उपलब्ध नाही",
+    "description": "प्रत्येक साहित्य ज्या पहिल्या फोल्डरमध्ये आहे (सहसा बोर्ड किंवा इयत्ता) त्यानुसार तुमची प्रगती. मिनिटे म्हणजे ते साहित्य उघडे असलेला वेळ."
+  },
+  "recentActivity": {
+    "title": "अलीकडील क्रिया",
+    "empty": "तुमच्या अलीकडील शिकण्याच्या क्रिया येथे दिसतील.",
+    "description": "प्रत्येक साहित्यासोबत केलेली शेवटची कृती.",
+    "percentDone": "{{percent}}% पूर्ण"
+  },
+  "export": {
+    "shareDialogTitle": "प्रगती अहवाल शेअर करा",
+    "completeTitle": "एक्सपोर्ट पूर्ण",
+    "savedTo": "{{uri}} येथे जतन केले",
+    "failedTitle": "एक्सपोर्ट अयशस्वी",
+    "failedMessage": "PDF अहवाल तयार करता आला नाही. कृपया पुन्हा प्रयत्न करा.",
+    "menuTitle": "प्रगती अहवाल (PDF)",
+    "share": "शेअर करा",
+    "download": "डाउनलोड करा",
+    "print": "प्रिंट करा",
+    "downloaded": "अहवाल निवडलेल्या फोल्डरमध्ये सेव्ह झाला."
+  },
+  "report": {
+    "title": "शिकण्याच्या प्रगतीचा अहवाल",
+    "defaultStudentName": "विद्यार्थी",
+    "minutes": "मिनिटे",
+    "completed": "पूर्ण",
+    "sessions7d": "सत्रे (7 दिवस)",
+    "dayStreak": "सलग दिवस",
+    "continueLearningTitle": "शिकणे सुरू ठेवा",
+    "columnContent": "सामग्री",
+    "columnType": "प्रकार",
+    "columnProgress": "प्रगती",
+    "columnCompleted": "पूर्ण",
+    "noEngagement": "अद्याप कोणतीही सामग्री वापरलेली नाही.",
+    "byContentTypeTitle": "सामग्री प्रकारानुसार",
+    "columnDone": "पूर्ण",
+    "columnAvgProgress": "सरासरी प्रगती",
+    "byFolderTitle": "मुख्य फोल्डरनुसार",
+    "columnFolder": "फोल्डर",
+    "columnTimeSpent": "घालवलेला वेळ",
+    "columnLastActivity": "शेवटची क्रिया",
+    "noFolderActivity": "लायब्ररी फोल्डरनुसार अद्याप कोणतीही क्रिया नाही.",
+    "recentActivityTitle": "अलीकडील क्रिया",
+    "columnAction": "क्रिया",
+    "columnDate": "दिनांक",
+    "noRecentActivity": "अलीकडील कोणतीही क्रिया नाही.",
+    "yes": "होय",
+    "no": "नाही",
+    "notAvailable": "उपलब्ध नाही",
+    "generated": "तयार केले"
+  }
+}

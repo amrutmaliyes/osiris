@@ -1,0 +1,58 @@
+{
+  "tabs": {
+    "home": "హోమ్",
+    "dashboard": "డాష్‌బోర్డ్",
+    "explore": "అన్వేషించండి",
+    "coreSkills": "ప్రధాన నైపుణ్యాలు",
+    "assessments": "మూల్యాంకనాలు",
+    "progress": "ప్రగతి",
+    "overview": "అవలోకనం",
+    "support": "సహాయం",
+    "settings": "సెట్టింగ్‌లు",
+    "termsOfService": "సేవా నిబంధనలు",
+    "privacyPolicy": "గోప్యతా విధానం",
+    "subscriptions": "సబ్‌స్క్రిప్షన్‌లు",
+    "partner": "భాగస్వామి",
+    "digitalLibrary": "డిజిటల్ లైబ్రరీ"
+  },
+  "explore": {
+    "loadingContent": "కంటెంట్ లోడ్ అవుతోంది...",
+    "noContentPath": "కంటెంట్ మార్గం అందుబాటులో లేదు",
+    "noInternetHeading": "ఇంటర్నెట్ కనెక్షన్ లేదు",
+    "noInternetSubheading": "అన్వేషించడానికి ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి."
+  },
+  "skills": {
+    "onlineOnlyHeading": "ఇంటర్నెట్ కనెక్షన్ లేదు",
+    "onlineOnlySubheading": "ప్రధాన నైపుణ్యాలను చూడటానికి ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి."
+  },
+  "assessments": {
+    "title": "అసైన్‌మెంట్‌లు",
+    "subtitle": "పేపర్‌ను తెరవడానికి దానిపై నొక్కండి",
+    "emptyHeading": "ఇంకా అసైన్‌మెంట్‌లు లేవు",
+    "emptySubheading": "మీ తరగతులకు కేటాయించిన పేపర్లు ఇక్కడ కనిపిస్తాయి.",
+    "minutes": "{{count}} నిమి",
+    "marks_one": "{{count}} మార్కు",
+    "marks_other": "{{count}} మార్కులు",
+    "questions_one": "{{count}} ప్రశ్న",
+    "questions_other": "{{count}} ప్రశ్నలు",
+    "close": "మూసివేయి",
+    "noInternetHeading": "ఇంటర్నెట్ కనెక్షన్ లేదు",
+    "noInternetSubheading": "మీకు కేటాయించిన మూల్యాంకనాలను చూడటానికి ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి."
+  },
+  "tableOfContents": {
+    "noInternetHeading": "ఇంటర్నెట్ కనెక్షన్ లేదు",
+    "noInternetSubheading": "విషయ సూచికను చూడటానికి ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి.",
+    "comingSoonHeading": "త్వరలో వస్తుంది",
+    "comingSoonSubheading": "విషయ సూచిక త్వరలో ఇక్కడ అందుబాటులో ఉంటుంది."
+  },
+  "digitalLibrary": {
+    "onlineOnlyHeading": "ఇంటర్నెట్ కనెక్షన్ లేదు",
+    "onlineOnlySubheading": "డిజిటల్ లైబ్రరీని చూడటానికి ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి."
+  },
+  "offlineSection": {
+    "missingHeading": "ఈ ట్యాబ్ కోసం ఫోల్డర్ లేదు",
+    "missingSubheading": "సెట్టింగ్‌లలో ఎంచుకున్న కంటెంట్ ఫోల్డర్ లోపల \"{{folder}}\" అనే పేరుతో ఫోల్డర్‌ను జోడించండి, లేదా టోగుల్‌ను ఆన్‌లైన్‌కు మార్చండి.",
+    "unreadableHeading": "కంటెంట్ ఫోల్డర్‌ను తెరవలేకపోయాము",
+    "unreadableSubheading": "యాప్‌కు ఇప్పుడు కంటెంట్ ఫోల్డర్‌కు ప్రవేశం లేదు. సెట్టింగ్‌లలో దాన్ని మళ్లీ ఎంచుకోండి."
+  }
+}

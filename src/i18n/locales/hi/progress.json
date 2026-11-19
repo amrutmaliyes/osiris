@@ -1,0 +1,107 @@
+{
+  "contentTypeLabels": {
+    "video": "वीडियो",
+    "pdf": "पुस्तकें",
+    "quiz": "प्रश्नोत्तरी",
+    "image": "चित्र",
+    "other": "अन्य"
+  },
+  "eventTypeLabels": {
+    "opened": "खोला गया",
+    "checkpoint": "जारी रखा",
+    "completed": "पूर्ण",
+    "closed": "बंद किया गया",
+    "quiz_answer": "उत्तर दिया",
+    "quiz_completed": "प्रश्नोत्तरी पूर्ण",
+    "error": "प्लेबैक समस्या"
+  },
+  "errors": {
+    "noUser": "कोई लॉग-इन उपयोगकर्ता नहीं मिला। कृपया फिर से लॉगिन करें।",
+    "unableToLoad": "प्रगति लोड करने में असमर्थ।"
+  },
+  "loadingInsights": "आपकी सीखने की जानकारी लोड हो रही है...",
+  "hero": {
+    "title": "आपकी सीखने की प्रगति",
+    "last7Days": "पिछले 7 दिनों का अवलोकन",
+    "classOverview": "{{className}} अवलोकन",
+    "minutes": "मिनट",
+    "completed": "पूर्ण",
+    "exportAccessibilityLabel": "प्रगति रिपोर्ट विकल्प"
+  },
+  "folderFilter": {
+    "title": "फ़ोल्डर फ़िल्टर",
+    "hint": "कई फ़ोल्डर होने पर बग़ल में स्वाइप करें या तीरों का उपयोग करें।",
+    "all": "सभी",
+    "scrollLeft": "फ़ोल्डर बाईं ओर स्क्रॉल करें",
+    "scrollRight": "फ़ोल्डर दाईं ओर स्क्रॉल करें"
+  },
+  "continueLearning": {
+    "title": "सीखना जारी रखें",
+    "empty": "प्रगति देखने के लिए सामग्री देखना या पढ़ना शुरू करें।",
+    "percentComplete": "{{percent}}% पूर्ण",
+    "completedSuffix": " - पूर्ण"
+  },
+  "byContentType": {
+    "title": "सामग्री प्रकार अनुसार",
+    "empty": "अभी तक कोई सामग्री सहभागिता नहीं है।",
+    "done": "{{completed}}/{{total}} पूर्ण",
+    "description": "सामग्री के प्रकार के अनुसार आपकी प्रगति: वीडियो, पुस्तकें (PDF), क्विज़ और चित्र।"
+  },
+  "byFolder": {
+    "title": "बोर्ड / कक्षा फ़ोल्डर के अनुसार",
+    "empty": "अभी तक लाइब्रेरी फ़ोल्डर के अनुसार कोई गतिविधि समूहीकृत नहीं है।",
+    "done": "{{completed}}/{{total}} पूर्ण",
+    "minSpent": "{{minutes}} मिनट व्यतीत - {{percent}}% औसत प्रगति",
+    "lastActivity": "अंतिम गतिविधि: {{date}}",
+    "notAvailable": "उपलब्ध नहीं",
+    "description": "हर सामग्री जिस पहले फ़ोल्डर में है (आमतौर पर बोर्ड या कक्षा), उसके अनुसार आपकी प्रगति। मिनट वह समय है जब तक वे सामग्री खुली रहीं।"
+  },
+  "recentActivity": {
+    "title": "हाल की गतिविधि",
+    "empty": "आपकी नवीनतम सीखने की गतिविधियाँ यहाँ दिखाई देंगी।",
+    "description": "हर सामग्री के साथ किया गया आखिरी काम।",
+    "percentDone": "{{percent}}% पूरा"
+  },
+  "export": {
+    "shareDialogTitle": "प्रगति रिपोर्ट साझा करें",
+    "completeTitle": "निर्यात पूर्ण",
+    "savedTo": "{{uri}} पर सहेजा गया",
+    "failedTitle": "निर्यात विफल",
+    "failedMessage": "PDF रिपोर्ट जनरेट नहीं की जा सकी। कृपया पुनः प्रयास करें।",
+    "menuTitle": "प्रगति रिपोर्ट (PDF)",
+    "share": "साझा करें",
+    "download": "डाउनलोड करें",
+    "print": "प्रिंट करें",
+    "downloaded": "रिपोर्ट चुने गए फ़ोल्डर में सहेजी गई।"
+  },
+  "report": {
+    "title": "सीखने की प्रगति रिपोर्ट",
+    "defaultStudentName": "छात्र",
+    "minutes": "मिनट",
+    "completed": "पूर्ण",
+    "sessions7d": "सत्र (7 दिन)",
+    "dayStreak": "दिन की लगातार गतिविधि",
+    "continueLearningTitle": "सीखना जारी रखें",
+    "columnContent": "सामग्री",
+    "columnType": "प्रकार",
+    "columnProgress": "प्रगति",
+    "columnCompleted": "पूर्ण",
+    "noEngagement": "अभी तक कोई सामग्री सहभागिता नहीं है।",
+    "byContentTypeTitle": "सामग्री प्रकार अनुसार",
+    "columnDone": "पूर्ण",
+    "columnAvgProgress": "औसत प्रगति",
+    "byFolderTitle": "शीर्ष-स्तरीय फ़ोल्डर अनुसार",
+    "columnFolder": "फ़ोल्डर",
+    "columnTimeSpent": "व्यतीत समय",
+    "columnLastActivity": "अंतिम गतिविधि",
+    "noFolderActivity": "अभी तक लाइब्रेरी फ़ोल्डर के अनुसार कोई गतिविधि समूहीकृत नहीं है।",
+    "recentActivityTitle": "हाल की गतिविधि",
+    "columnAction": "क्रिया",
+    "columnDate": "तिथि",
+    "noRecentActivity": "कोई हालिया गतिविधि नहीं।",
+    "yes": "हाँ",
+    "no": "नहीं",
+    "notAvailable": "उपलब्ध नहीं",
+    "generated": "जनरेट किया गया"
+  }
+}

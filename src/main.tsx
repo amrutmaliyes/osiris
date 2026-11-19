@@ -1,7 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import "./platform/desktopInput";
 import { warn, debug, info, error, attachConsole } from '@tauri-apps/plugin-log';
+
+if (import.meta.env.VITE_WDIO_TEST === "1") {
+  await import("@wdio/tauri-plugin");
+}
 
 attachConsole();
 
@@ -21,6 +26,33 @@ forwardConsole('debug', debug);
 forwardConsole('info', info);
 forwardConsole('warn', warn);
 forwardConsole('error', error);
+
+// Port of mobile's BoardScale.kt: on big canvases (short side ≥ 960 CSS px, e.g. classroom
+// boards or a 1080p monitor at 100%) scale the whole UI so the short side reads as 720.
+// Smaller windows are untouched. CSS px already include the OS display scale (DPR).
+// Zoom also scales vw/vh, so layout uses --app-w/--app-h (the window in zoomed CSS px) instead.
+// Pointer math must convert clientX/getBoundingClientRect (screen px, in both WebKit and
+// Chromium ≥128) to layout px: multiply by el.offsetWidth / el.getBoundingClientRect().width.
+function applyBoardScale() {
+  const sw = Math.min(innerWidth, innerHeight);
+  const z = sw >= 960 ? sw / 720 : 1;
+  const root = document.documentElement.style;
+  root.zoom = z === 1 ? "" : String(z);
+  root.setProperty("--app-w", `${innerWidth / z}px`);
+  root.setProperty("--app-h", `${innerHeight / z}px`);
+}
+applyBoardScale();
+addEventListener("resize", applyBoardScale);
+
+// F11 toggles fullscreen (the app opens fullscreen; macOS also has the green button / ⌃⌘F).
+addEventListener("keydown", async (e) => {
+  if (e.key !== "F11") return;
+  e.preventDefault();
+  if (e.repeat) return;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const win = getCurrentWindow();
+  await win.setFullscreen(!(await win.isFullscreen()));
+});
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

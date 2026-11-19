@@ -1,0 +1,65 @@
+{
+  "yourActivationPartner": "Your activation partner",
+  "gst": "GST: {{value}}",
+  "cin": "CIN: {{value}}",
+  "fields": {
+    "yourName": "Your Name",
+    "yourNamePlaceholder": "Enter your name",
+    "emailAddress": "Email Address",
+    "emailPlaceholder": "Enter your email",
+    "subject": "Subject",
+    "subjectPlaceholder": "Briefly describe your issue",
+    "description": "Description",
+    "descriptionPlaceholder": "Tell us more about the issue you are facing"
+  },
+  "attachments": {
+    "label": "Screenshots",
+    "hint": "Add photos from your library. If you attach images, the description below can be shorter.",
+    "choosePhotos": "Choose photos",
+    "removeImage": "Remove image"
+  },
+  "submit": "Raise Support Ticket",
+  "validation": {
+    "nameRequired": "Name is required",
+    "emailRequired": "Email is required",
+    "emailInvalid": "Enter a valid email address",
+    "subjectRequired": "Subject is required",
+    "descriptionRequired": "Description is required",
+    "descriptionTooShort": "Description must be at least 10 characters"
+  },
+  "alerts": {
+    "permissionNeededTitle": "Permission needed",
+    "permissionNeededMessage": "Photo library access is required to attach images.",
+    "limitReachedTitle": "Limit reached",
+    "limitReachedMessage": "You can attach up to {{max}} images.",
+    "photosErrorTitle": "Could not open photos",
+    "photosErrorMessage": "Something went wrong opening your photo library. Please try again.",
+    "validationErrorTitle": "Validation Error",
+    "validationErrorMessage": "Please fix the highlighted fields.",
+    "ticketRaisedTitle": "Ticket Raised",
+    "ticketRaisedMessage": "Your support ticket has been created successfully.\nReference: {{reference}}\n\nOur team will contact you soon.",
+    "sendFailedTitle": "Couldn't send your ticket",
+    "sendFailedMessage": "Please check your internet connection and try again. Your details are still here."
+  },
+  "myTickets": {
+    "title": "My tickets",
+    "status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved"
+    },
+    "raisedOn": "Raised {{date}}",
+    "updated": "Updated",
+    "loadFailed": "Couldn't load your tickets.",
+    "retry": "Retry",
+    "updatesA11y_one": "{{count}} ticket update",
+    "updatesA11y_other": "{{count}} ticket updates"
+  },
+  "newTicket": {
+    "raise": "Raise ticket",
+    "title": "New ticket",
+    "cancel": "Cancel",
+    "firstTitle": "Raise a ticket",
+    "firstSubtitle": "Tell us what went wrong and the support team will look into it."
+  }
+}

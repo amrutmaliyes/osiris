@@ -1,0 +1,31 @@
+{
+  "header": {
+    "welcomeBack": "ಮತ್ತೆ ಸ್ವಾಗತ, {{username}}!",
+    "subtitle": "ಇಂದು ನೀವು ಏನನ್ನು ವೀಕ್ಷಿಸಲು ಬಯಸುತ್ತೀರಿ?"
+  },
+  "institutionalDetails": {
+    "title": "ಸಂಸ್ಥೆಯ ವಿವರಗಳು",
+    "institutionName": "ಸಂಸ್ಥೆಯ ಹೆಸರು",
+    "headOfInstitution": "ಸಂಸ್ಥೆಯ ಮುಖ್ಯಸ್ಥರು",
+    "deviceId": "ಸಾಧನ ಐಡಿ",
+    "activationKey": "ಆಕ್ಟಿವೇಶನ್ ಕೀ",
+    "expiration": "ಮುಕ್ತಾಯ",
+    "expired": "ಅವಧಿ ಮುಗಿದಿದೆ",
+    "expiresToday": "ಇಂದು ಮುಕ್ತಾಯಗೊಳ್ಳುತ್ತದೆ",
+    "expiresInOneDay": "1 ದಿನದಲ್ಲಿ ಮುಕ್ತಾಯಗೊಳ್ಳುತ್ತದೆ",
+    "expiresInDays": "{{count}} ದಿನಗಳಲ್ಲಿ ಮುಕ್ತಾಯಗೊಳ್ಳುತ್ತದೆ"
+  },
+  "partnerCard": {
+    "title": "ನಮ್ಮ ಪಾಲುದಾರ",
+    "partnerName": "ಪಾಲುದಾರರ ಹೆಸರು",
+    "contact": "ಸಂಪರ್ಕ"
+  },
+  "quickAccess": {
+    "title": "ತ್ವರಿತ ಪ್ರವೇಶ"
+  },
+  "breadcrumb": {
+    "home": "ಮುಖಪುಟ",
+    "folder": "ಫೋಲ್ಡರ್"
+  },
+  "defaultUsername": "ಬಳಕೆದಾರ"
+}

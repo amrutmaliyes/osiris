@@ -1,0 +1,82 @@
+{
+  "video": {
+    "unknownPlaybackError": "Unknown playback error",
+    "playbackErrorPrefix": "Video playback error: {{message}}",
+    "failedToPlay": "Failed to play video",
+    "errorLoadingVideo": "Error loading video: {{error}}",
+    "source": "Source: {{uri}}",
+    "retry": "Retry",
+    "close": "Close",
+    "failedToRestart": "Failed to restart video",
+    "goBack": "Go back",
+    "back": "Back"
+  },
+  "encryptedVideo": {
+    "playbackError": "Video playback error",
+    "nativeViewUnavailable": "Native video view not available",
+    "type": "Type: {{type}}",
+    "androidOnly": "Encrypted video streaming is only available on Android.",
+    "preparing": "Preparing secure video..."
+  },
+  "pdf": {
+    "failedToLoad": "Failed to load PDF",
+    "couldNotLoad": "Could not load PDF file",
+    "loading": "Loading PDF...",
+    "page": "Page {{page}} of {{total}}"
+  },
+  "quiz": {
+    "noContent": "No quiz content available",
+    "failedToLoadPrefix": "Failed to load quiz: {{message}}",
+    "loading": "Loading quiz...",
+    "noData": "No quiz data available",
+    "title": "Quiz Time!",
+    "question": "Question {{current}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next",
+    "correct": "Correct! 🎉",
+    "incorrect": "Incorrect! ❌",
+    "correctAnswer": "Correct answer: {{answer}}",
+    "restartQuiz": "Restart Quiz",
+    "nextQuestion": "Next Question",
+    "complete": "Quiz Complete!",
+    "youDidAmazing": "You did amazing!",
+    "tryAgain": "Try Again"
+  },
+  "errorModal": {
+    "unableToLoad": "Unable to load the file after multiple attempts. Please try again later.",
+    "decryptFailed": "Failed to decrypt the file. Please check if the file is encrypted.",
+    "unknownError": "An unknown error occurred",
+    "maxRetriesReached": "Maximum Retries Reached",
+    "errorLoadingFile": "Error Loading File",
+    "attempt": "Attempt {{current}} of {{max}}",
+    "tryAgain": "Try Again",
+    "retry": "Retry",
+    "close": "Close"
+  },
+  "loadingModal": {
+    "loading": "Loading...",
+    "subtext": "This may take a moment depending on the file size."
+  },
+  "fileViewer": {
+    "maxRetriesReached": "Maximum retry attempts reached. Please try again later.",
+    "androidOnly": "File decryption is only supported on Android at this time",
+    "failedToLoadFile": "Failed to load file",
+    "failedToDecryptFile": "Failed to decrypt file",
+    "failedToProcessFile": "Failed to process file",
+    "unsupportedFileType": "Unsupported file type: {{type}}",
+    "unknown": "unknown",
+    "couldNotDisplay": "Could not display file: {{message}}",
+    "failedToRender": "Failed to render file"
+  },
+  "quickAccess": {
+    "open": "Open chapter resources",
+    "close": "Close",
+    "back": "Back to categories",
+    "maximize": "Maximise",
+    "restore": "Restore split view",
+    "onScreen": "On screen",
+    "nowPlaying": "Now playing",
+    "fileCount_one": "{{count}} file",
+    "fileCount_other": "{{count}} files"
+  }
+}

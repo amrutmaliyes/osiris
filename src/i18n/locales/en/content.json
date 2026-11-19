@@ -1,0 +1,58 @@
+{
+  "tabs": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "explore": "Explore",
+    "coreSkills": "Core Skills",
+    "assessments": "Assessments",
+    "progress": "Progress",
+    "overview": "Overview",
+    "support": "Support",
+    "settings": "Settings",
+    "termsOfService": "Terms of Service",
+    "privacyPolicy": "Privacy Policy",
+    "subscriptions": "Subscriptions",
+    "partner": "Partner",
+    "digitalLibrary": "Digital Library"
+  },
+  "explore": {
+    "loadingContent": "Loading content...",
+    "noContentPath": "No content path available",
+    "noInternetHeading": "No internet connection",
+    "noInternetSubheading": "Connect to the internet to browse Explore."
+  },
+  "skills": {
+    "onlineOnlyHeading": "No internet connection",
+    "onlineOnlySubheading": "Connect to the internet to browse Core Skills."
+  },
+  "assessments": {
+    "title": "Assignments",
+    "subtitle": "Tap a paper to open it",
+    "emptyHeading": "No assignments yet",
+    "emptySubheading": "Papers assigned to your classes will appear here.",
+    "minutes": "{{count}} min",
+    "marks_one": "{{count}} mark",
+    "marks_other": "{{count}} marks",
+    "questions_one": "{{count}} question",
+    "questions_other": "{{count}} questions",
+    "close": "Close",
+    "noInternetHeading": "No internet connection",
+    "noInternetSubheading": "Connect to the internet to see your assigned assessments."
+  },
+  "tableOfContents": {
+    "noInternetHeading": "No internet connection",
+    "noInternetSubheading": "Connect to the internet to view the table of contents.",
+    "comingSoonHeading": "Coming soon",
+    "comingSoonSubheading": "The table of contents will be available here soon."
+  },
+  "digitalLibrary": {
+    "onlineOnlyHeading": "No internet connection",
+    "onlineOnlySubheading": "Connect to the internet to browse the Digital Library."
+  },
+  "offlineSection": {
+    "missingHeading": "No folder for this tab",
+    "missingSubheading": "Add a folder named \"{{folder}}\" inside the content folder chosen in Settings, or switch the toggle to Online.",
+    "unreadableHeading": "Can't open the content folder",
+    "unreadableSubheading": "The app no longer has access to the content folder. Choose it again in Settings."
+  }
+}

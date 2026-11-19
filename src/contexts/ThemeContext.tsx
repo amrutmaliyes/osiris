@@ -1,60 +1,52 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { darkColors, lightColors, type ThemeColors } from "../constants/theme";
+// Mirror of mobile hooks/useTheme.ts: dark by default, explicit choice persisted.
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { getTheme, type Theme } from "@/constants/theme";
+
+const THEME_PREFERENCE_KEY = "secure:theme_preference";
 
 type ThemeContextValue = {
-  colors: ThemeColors;
+  theme: Theme;
+  colors: Theme["colors"];
   isDark: boolean;
   toggleTheme: () => void;
+  setTheme: (isDark: boolean) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function applyThemeVariables(colors: ThemeColors, isDark: boolean) {
-  const root = document.documentElement;
-  root.dataset.theme = isDark ? "dark" : "light";
-  Object.entries(colors).forEach(([key, value]) => {
-    root.style.setProperty(`--color-${key}`, value);
-  });
-}
+const readStored = () => {
+  try { return localStorage.getItem(THEME_PREFERENCE_KEY) !== "light"; } catch { return true; }
+};
+const persist = (isDark: boolean) => {
+  try { localStorage.setItem(THEME_PREFERENCE_KEY, isDark ? "dark" : "light"); } catch { /* not persisted */ }
+};
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [isDark, setIsDark] = useState(() => {
-    const stored = localStorage.getItem("powerbrave-theme");
-    if (stored === "dark") return true;
-    if (stored === "light") return false;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
-  });
-
-  const colors = isDark ? darkColors : lightColors;
+  const [isDark, setIsDark] = useState(readStored);
+  const theme = useMemo(() => getTheme(isDark), [isDark]);
 
   useEffect(() => {
-    applyThemeVariables(colors, isDark);
-    localStorage.setItem("powerbrave-theme", isDark ? "dark" : "light");
-  }, [colors, isDark]);
+    const root = document.documentElement;
+    root.dataset.theme = isDark ? "dark" : "light";
+    Object.entries(theme.colors).forEach(([key, value]) => {
+      root.style.setProperty(`--color-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value);
+    });
+  }, [theme, isDark]);
 
-  const toggleTheme = useCallback(() => setIsDark((prev) => !prev), []);
+  const toggleTheme = useCallback(() => setIsDark((prev) => { persist(!prev); return !prev; }), []);
+  const setTheme = useCallback((dark: boolean) => { persist(dark); setIsDark(dark); }, []);
 
   const value = useMemo(
-    () => ({ colors, isDark, toggleTheme }),
-    [colors, isDark, toggleTheme]
+    () => ({ theme, colors: theme.colors, isDark, toggleTheme, setTheme }),
+    [theme, isDark, toggleTheme, setTheme]
   );
-
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
   const ctx = useContext(ThemeContext);
-  if (!ctx) {
-    throw new Error("useTheme must be used within ThemeProvider");
-  }
+  if (!ctx) throw new Error("useTheme must be used within a ThemeProvider");
   return ctx;
 }
+
+export const useAppTheme = (): Theme => useTheme().theme;

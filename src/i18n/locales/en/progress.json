@@ -1,0 +1,107 @@
+{
+  "contentTypeLabels": {
+    "video": "Video",
+    "pdf": "Books",
+    "quiz": "Quizzes",
+    "image": "Images",
+    "other": "Other"
+  },
+  "eventTypeLabels": {
+    "opened": "Opened",
+    "checkpoint": "Continued",
+    "completed": "Completed",
+    "closed": "Closed",
+    "quiz_answer": "Answered",
+    "quiz_completed": "Quiz done",
+    "error": "Playback issue"
+  },
+  "errors": {
+    "noUser": "No logged-in user found. Please login again.",
+    "unableToLoad": "Unable to load progress."
+  },
+  "loadingInsights": "Loading your learning insights...",
+  "hero": {
+    "title": "Your Learning Progress",
+    "last7Days": "Last 7 days overview",
+    "classOverview": "{{className}} overview",
+    "minutes": "Minutes",
+    "completed": "Completed",
+    "exportAccessibilityLabel": "Progress report options"
+  },
+  "folderFilter": {
+    "title": "Folder filter",
+    "hint": "Swipe sideways or use the arrows when there are many folders.",
+    "all": "All",
+    "scrollLeft": "Scroll folders left",
+    "scrollRight": "Scroll folders right"
+  },
+  "continueLearning": {
+    "title": "Continue learning",
+    "empty": "Start watching or reading content to see progress here.",
+    "percentComplete": "{{percent}}% complete",
+    "completedSuffix": " - Completed"
+  },
+  "byContentType": {
+    "title": "By content type",
+    "empty": "No content engagement yet.",
+    "done": "{{completed}}/{{total}} done",
+    "description": "Your progress by kind of material: videos, books (PDFs), quizzes and images."
+  },
+  "byFolder": {
+    "title": "By board / class folder",
+    "empty": "No activity grouped by library folder yet.",
+    "done": "{{completed}}/{{total}} done",
+    "minSpent": "{{minutes}} min spent - {{percent}}% avg progress",
+    "lastActivity": "Last activity: {{date}}",
+    "notAvailable": "N/A",
+    "description": "Your progress grouped by the first folder each item sits in, usually the board or class. Minutes are the time those items were open."
+  },
+  "recentActivity": {
+    "title": "Recent activity",
+    "empty": "Your latest learning actions will appear here.",
+    "description": "The latest thing done with each item.",
+    "percentDone": "{{percent}}% done"
+  },
+  "export": {
+    "shareDialogTitle": "Share Progress Report",
+    "completeTitle": "Export Complete",
+    "savedTo": "Saved to {{uri}}",
+    "failedTitle": "Export Failed",
+    "failedMessage": "Could not generate the PDF report. Please try again.",
+    "menuTitle": "Progress report (PDF)",
+    "share": "Share",
+    "download": "Download",
+    "print": "Print",
+    "downloaded": "Report saved to the selected folder."
+  },
+  "report": {
+    "title": "Learning Progress Report",
+    "defaultStudentName": "Student",
+    "minutes": "Minutes",
+    "completed": "Completed",
+    "sessions7d": "Sessions (7d)",
+    "dayStreak": "Day Streak",
+    "continueLearningTitle": "Continue Learning",
+    "columnContent": "Content",
+    "columnType": "Type",
+    "columnProgress": "Progress",
+    "columnCompleted": "Completed",
+    "noEngagement": "No content engagement yet.",
+    "byContentTypeTitle": "By Content Type",
+    "columnDone": "Done",
+    "columnAvgProgress": "Avg. Progress",
+    "byFolderTitle": "By Top-Level Folder",
+    "columnFolder": "Folder",
+    "columnTimeSpent": "Time Spent",
+    "columnLastActivity": "Last Activity",
+    "noFolderActivity": "No activity grouped by library folder yet.",
+    "recentActivityTitle": "Recent Activity",
+    "columnAction": "Action",
+    "columnDate": "Date",
+    "noRecentActivity": "No recent activity.",
+    "yes": "Yes",
+    "no": "No",
+    "notAvailable": "N/A",
+    "generated": "Generated"
+  }
+}

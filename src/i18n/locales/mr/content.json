@@ -1,0 +1,58 @@
+{
+  "tabs": {
+    "home": "मुख्यपृष्ठ",
+    "dashboard": "डॅशबोर्ड",
+    "explore": "एक्सप्लोर",
+    "coreSkills": "मूलभूत कौशल्ये",
+    "assessments": "मूल्यमापन",
+    "progress": "प्रगती",
+    "overview": "आढावा",
+    "support": "सपोर्ट",
+    "settings": "सेटिंग्ज",
+    "termsOfService": "सेवेच्या अटी",
+    "privacyPolicy": "गोपनीयता धोरण",
+    "subscriptions": "सदस्यता",
+    "partner": "भागीदार",
+    "digitalLibrary": "डिजिटल ग्रंथालय"
+  },
+  "explore": {
+    "loadingContent": "सामग्री लोड होत आहे...",
+    "noContentPath": "सामग्रीचा मार्ग उपलब्ध नाही",
+    "noInternetHeading": "इंटरनेट कनेक्शन नाही",
+    "noInternetSubheading": "एक्सप्लोर पाहण्यासाठी इंटरनेटशी कनेक्ट व्हा."
+  },
+  "skills": {
+    "onlineOnlyHeading": "इंटरनेट कनेक्शन नाही",
+    "onlineOnlySubheading": "मूलभूत कौशल्ये पाहण्यासाठी इंटरनेटशी कनेक्ट व्हा."
+  },
+  "assessments": {
+    "title": "असाइनमेंट",
+    "subtitle": "प्रश्नपत्रिका उघडण्यासाठी टॅप करा",
+    "emptyHeading": "अद्याप असाइनमेंट नाहीत",
+    "emptySubheading": "तुमच्या वर्गांना दिलेल्या प्रश्नपत्रिका येथे दिसतील.",
+    "minutes": "{{count}} मिनिटे",
+    "marks_one": "{{count}} गुण",
+    "marks_other": "{{count}} गुण",
+    "questions_one": "{{count}} प्रश्न",
+    "questions_other": "{{count}} प्रश्न",
+    "close": "बंद करा",
+    "noInternetHeading": "इंटरनेट कनेक्शन नाही",
+    "noInternetSubheading": "तुम्हाला दिलेली मूल्यमापने पाहण्यासाठी इंटरनेटशी कनेक्ट व्हा."
+  },
+  "tableOfContents": {
+    "noInternetHeading": "इंटरनेट कनेक्शन नाही",
+    "noInternetSubheading": "अनुक्रमणिका पाहण्यासाठी इंटरनेटशी कनेक्ट व्हा.",
+    "comingSoonHeading": "लवकरच येत आहे",
+    "comingSoonSubheading": "अनुक्रमणिका लवकरच येथे उपलब्ध होईल."
+  },
+  "digitalLibrary": {
+    "onlineOnlyHeading": "इंटरनेट कनेक्शन नाही",
+    "onlineOnlySubheading": "डिजिटल ग्रंथालय पाहण्यासाठी इंटरनेटशी कनेक्ट व्हा."
+  },
+  "offlineSection": {
+    "missingHeading": "या टॅबसाठी फोल्डर नाही",
+    "missingSubheading": "सेटिंग्जमध्ये निवडलेल्या सामग्री फोल्डरमध्ये \"{{folder}}\" नावाचा फोल्डर जोडा, किंवा टॉगल ऑनलाइनवर करा.",
+    "unreadableHeading": "सामग्री फोल्डर उघडता येत नाही",
+    "unreadableSubheading": "अ‍ॅपला आता सामग्री फोल्डरची परवानगी नाही. सेटिंग्जमध्ये तो पुन्हा निवडा."
+  }
+}

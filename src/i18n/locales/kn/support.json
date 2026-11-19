@@ -1,0 +1,65 @@
+{
+  "yourActivationPartner": "ನಿಮ್ಮ ಆಕ್ಟಿವೇಶನ್ ಪಾಲುದಾರ",
+  "gst": "ಜಿಎಸ್‌ಟಿ: {{value}}",
+  "cin": "ಸಿಐಎನ್: {{value}}",
+  "fields": {
+    "yourName": "ನಿಮ್ಮ ಹೆಸರು",
+    "yourNamePlaceholder": "ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ",
+    "emailAddress": "ಇಮೇಲ್ ವಿಳಾಸ",
+    "emailPlaceholder": "ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ",
+    "subject": "ವಿಷಯ",
+    "subjectPlaceholder": "ನಿಮ್ಮ ಸಮಸ್ಯೆಯನ್ನು ಸಂಕ್ಷಿಪ್ತವಾಗಿ ವಿವರಿಸಿ",
+    "description": "ವಿವರಣೆ",
+    "descriptionPlaceholder": "ನೀವು ಎದುರಿಸುತ್ತಿರುವ ಸಮಸ್ಯೆಯ ಬಗ್ಗೆ ನಮಗೆ ಇನ್ನಷ್ಟು ತಿಳಿಸಿ"
+  },
+  "attachments": {
+    "label": "ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ಗಳು",
+    "hint": "ನಿಮ್ಮ ಲೈಬ್ರರಿಯಿಂದ ಫೋಟೋಗಳನ್ನು ಸೇರಿಸಿ. ನೀವು ಚಿತ್ರಗಳನ್ನು ಲಗತ್ತಿಸಿದರೆ, ಕೆಳಗಿನ ವಿವರಣೆ ಚಿಕ್ಕದಾಗಿರಬಹುದು.",
+    "choosePhotos": "ಫೋಟೋಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "removeImage": "ಚಿತ್ರವನ್ನು ತೆಗೆದುಹಾಕಿ"
+  },
+  "submit": "ಬೆಂಬಲ ಟಿಕೆಟ್ ಎತ್ತಿ",
+  "validation": {
+    "nameRequired": "ಹೆಸರು ಅಗತ್ಯವಿದೆ",
+    "emailRequired": "ಇಮೇಲ್ ಅಗತ್ಯವಿದೆ",
+    "emailInvalid": "ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ",
+    "subjectRequired": "ವಿಷಯ ಅಗತ್ಯವಿದೆ",
+    "descriptionRequired": "ವಿವರಣೆ ಅಗತ್ಯವಿದೆ",
+    "descriptionTooShort": "ವಿವರಣೆ ಕನಿಷ್ಠ 10 ಅಕ್ಷರಗಳಷ್ಟಿರಬೇಕು"
+  },
+  "alerts": {
+    "permissionNeededTitle": "ಅನುಮತಿ ಅಗತ್ಯವಿದೆ",
+    "permissionNeededMessage": "ಚಿತ್ರಗಳನ್ನು ಲಗತ್ತಿಸಲು ಫೋಟೋ ಲೈಬ್ರರಿ ಪ್ರವೇಶ ಅಗತ್ಯವಿದೆ.",
+    "limitReachedTitle": "ಮಿತಿ ತಲುಪಿದೆ",
+    "limitReachedMessage": "ನೀವು ಗರಿಷ್ಠ {{max}} ಚಿತ್ರಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು.",
+    "photosErrorTitle": "ಫೋಟೋಗಳನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
+    "photosErrorMessage": "ನಿಮ್ಮ ಫೋಟೋ ಲೈಬ್ರರಿ ತೆರೆಯುವಾಗ ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "validationErrorTitle": "ಮೌಲ್ಯೀಕರಣ ದೋಷ",
+    "validationErrorMessage": "ದಯವಿಟ್ಟು ಹೈಲೈಟ್ ಮಾಡಲಾದ ಕ್ಷೇತ್ರಗಳನ್ನು ಸರಿಪಡಿಸಿ.",
+    "ticketRaisedTitle": "ಟಿಕೆಟ್ ಎತ್ತಲಾಗಿದೆ",
+    "ticketRaisedMessage": "ನಿಮ್ಮ ಬೆಂಬಲ ಟಿಕೆಟ್ ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ.\nಉಲ್ಲೇಖ: {{reference}}\n\nನಮ್ಮ ತಂಡ ಶೀಘ್ರದಲ್ಲೇ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+    "sendFailedTitle": "ನಿಮ್ಮ ಟಿಕೆಟ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
+    "sendFailedMessage": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ನಿಮ್ಮ ವಿವರಗಳು ಇಲ್ಲೇ ಇವೆ."
+  },
+  "myTickets": {
+    "title": "ನನ್ನ ಟಿಕೆಟ್‌ಗಳು",
+    "status": {
+      "open": "ತೆರೆದಿದೆ",
+      "in_progress": "ಪ್ರಗತಿಯಲ್ಲಿದೆ",
+      "resolved": "ಪರಿಹರಿಸಲಾಗಿದೆ"
+    },
+    "raisedOn": "{{date}} ರಂದು ಸಲ್ಲಿಸಲಾಗಿದೆ",
+    "updated": "ನವೀಕರಿಸಲಾಗಿದೆ",
+    "loadFailed": "ನಿಮ್ಮ ಟಿಕೆಟ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.",
+    "retry": "ಮರುಪ್ರಯತ್ನಿಸಿ",
+    "updatesA11y_one": "{{count}} ಟಿಕೆಟ್ ನವೀಕರಣ",
+    "updatesA11y_other": "{{count}} ಟಿಕೆಟ್ ನವೀಕರಣಗಳು"
+  },
+  "newTicket": {
+    "raise": "ಟಿಕೆಟ್ ಸಲ್ಲಿಸಿ",
+    "title": "ಹೊಸ ಟಿಕೆಟ್",
+    "cancel": "ರದ್ದುಮಾಡಿ",
+    "firstTitle": "ಟಿಕೆಟ್ ಸಲ್ಲಿಸಿ",
+    "firstSubtitle": "ಏನು ಸಮಸ್ಯೆಯಾಗಿದೆ ಎಂದು ತಿಳಿಸಿ, ಸಹಾಯ ತಂಡ ಅದನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ."
+  }
+}

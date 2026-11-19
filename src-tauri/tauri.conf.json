@@ -10,15 +10,29 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "PowerBrave",
         "width": 1200,
+        "minWidth": 800,
+        "minHeight": 400,
+        "fullscreen": true,
         "height": 800
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "capabilities": [
+        "default"
+      ],
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$TEMP/decrypted_files/**",
+          "$TEMP/**/decrypted_files/**"
+        ]
+      }
     }
   },
   "bundle": {

@@ -1,0 +1,82 @@
+{
+  "video": {
+    "unknownPlaybackError": "अज्ञात प्लेबैक त्रुटि",
+    "playbackErrorPrefix": "वीडियो प्लेबैक त्रुटि: {{message}}",
+    "failedToPlay": "वीडियो चलाने में विफल",
+    "errorLoadingVideo": "वीडियो लोड करने में त्रुटि: {{error}}",
+    "source": "स्रोत: {{uri}}",
+    "retry": "पुनः प्रयास करें",
+    "close": "बंद करें",
+    "failedToRestart": "वीडियो पुनः आरंभ करने में विफल",
+    "goBack": "वापस जाएं",
+    "back": "वापस"
+  },
+  "encryptedVideo": {
+    "playbackError": "वीडियो प्लेबैक त्रुटि",
+    "nativeViewUnavailable": "नेटिव वीडियो व्यू उपलब्ध नहीं है",
+    "type": "प्रकार: {{type}}",
+    "androidOnly": "एन्क्रिप्टेड वीडियो स्ट्रीमिंग केवल एंड्रॉइड पर उपलब्ध है।",
+    "preparing": "सुरक्षित वीडियो तैयार किया जा रहा है..."
+  },
+  "pdf": {
+    "failedToLoad": "PDF लोड करने में विफल",
+    "couldNotLoad": "PDF फ़ाइल लोड नहीं की जा सकी",
+    "loading": "PDF लोड हो रही है...",
+    "page": "पृष्ठ {{page}} में से {{total}}"
+  },
+  "quiz": {
+    "noContent": "कोई प्रश्नोत्तरी सामग्री उपलब्ध नहीं है",
+    "failedToLoadPrefix": "प्रश्नोत्तरी लोड करने में विफल: {{message}}",
+    "loading": "प्रश्नोत्तरी लोड हो रही है...",
+    "noData": "कोई प्रश्नोत्तरी डेटा उपलब्ध नहीं है",
+    "title": "प्रश्नोत्तरी समय!",
+    "question": "प्रश्न {{current}} में से {{total}}",
+    "previous": "पिछला",
+    "next": "आगे",
+    "correct": "सही! 🎉",
+    "incorrect": "गलत! ❌",
+    "correctAnswer": "सही उत्तर: {{answer}}",
+    "restartQuiz": "प्रश्नोत्तरी पुनः आरंभ करें",
+    "nextQuestion": "अगला प्रश्न",
+    "complete": "प्रश्नोत्तरी पूर्ण!",
+    "youDidAmazing": "आपने शानदार प्रदर्शन किया!",
+    "tryAgain": "पुनः प्रयास करें"
+  },
+  "errorModal": {
+    "unableToLoad": "कई प्रयासों के बाद भी फ़ाइल लोड नहीं हो सकी। कृपया बाद में पुनः प्रयास करें।",
+    "decryptFailed": "फ़ाइल को डिक्रिप्ट करने में विफल। कृपया जांचें कि फ़ाइल एन्क्रिप्टेड है या नहीं।",
+    "unknownError": "एक अज्ञात त्रुटि हुई",
+    "maxRetriesReached": "अधिकतम पुनः प्रयास पूर्ण",
+    "errorLoadingFile": "फ़ाइल लोड करने में त्रुटि",
+    "attempt": "प्रयास {{current}} में से {{max}}",
+    "tryAgain": "पुनः प्रयास करें",
+    "retry": "पुनः प्रयास करें",
+    "close": "बंद करें"
+  },
+  "loadingModal": {
+    "loading": "लोड हो रहा है...",
+    "subtext": "फ़ाइल के आकार के आधार पर इसमें कुछ समय लग सकता है।"
+  },
+  "fileViewer": {
+    "maxRetriesReached": "अधिकतम पुनः प्रयास सीमा पूर्ण हो गई। कृपया बाद में पुनः प्रयास करें।",
+    "androidOnly": "फ़ाइल डिक्रिप्शन फिलहाल केवल एंड्रॉइड पर समर्थित है",
+    "failedToLoadFile": "फ़ाइल लोड करने में विफल",
+    "failedToDecryptFile": "फ़ाइल डिक्रिप्ट करने में विफल",
+    "failedToProcessFile": "फ़ाइल प्रोसेस करने में विफल",
+    "unsupportedFileType": "असमर्थित फ़ाइल प्रकार: {{type}}",
+    "unknown": "अज्ञात",
+    "couldNotDisplay": "फ़ाइल प्रदर्शित नहीं की जा सकी: {{message}}",
+    "failedToRender": "फ़ाइल प्रस्तुत करने में विफल"
+  },
+  "quickAccess": {
+    "open": "अध्याय संसाधन खोलें",
+    "close": "बंद करें",
+    "back": "श्रेणियों पर वापस",
+    "maximize": "बड़ा करें",
+    "restore": "विभाजित दृश्य पर लौटें",
+    "onScreen": "स्क्रीन पर",
+    "nowPlaying": "अभी चल रहा है",
+    "fileCount_one": "{{count}} फ़ाइल",
+    "fileCount_other": "{{count}} फ़ाइलें"
+  }
+}
