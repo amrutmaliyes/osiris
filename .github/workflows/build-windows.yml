@@ -165,7 +165,11 @@ jobs:
 
           Start-Process (Get-ChildItem installers -Recurse -Filter *.exe).FullName '/S' -Wait
           $app = Get-ChildItem "$env:LOCALAPPDATA\PowerBrave" -Filter *.exe | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          # Lets the script below reach the app. By policy: the app runs as administrator here, and WebView2 then
+          # ignores the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable.
+          $policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $policy -Force | Out-Null
+          Set-ItemProperty $policy $app.Name '--remote-debugging-port=9222'
           $p = Start-Process $app.FullName -PassThru
           node scripts/windows-sign-in.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Signing in or checking the tab bar failed' }

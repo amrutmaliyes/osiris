@@ -1,5 +1,5 @@
-// Activates the installed app and signs in, for the "sign-in" job of build-windows.yml. The app must run with
-// WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222. Prints where the tab bar ends in the window.
+// Activates the installed app and signs in, for the "sign-in" job of build-windows.yml. The app's
+// webview must run with --remote-debugging-port=9222. Prints where the tab bar ends in the window.
 // Uses one device slot of the test key on the live server; an admin frees it with Reset.
 import assert from "node:assert/strict";
 
