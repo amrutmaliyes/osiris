@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'test/**'
   workflow_dispatch:
 
 jobs:
@@ -55,6 +56,46 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory screenshots | Out-Null
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Win {
+            [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+            [StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Mode {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
+              public short SpecVersion, DriverVersion, Size, DriverExtra; public int Fields, X, Y, Orientation, FixedOutput;
+              public short Color, Duplex, YResolution, TTOption, Collate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form;
+              public short LogPixels; public int Bits, Width, Height, Flags, Frequency, IcmMethod, IcmIntent, Media, Dither, R1, R2, PanX, PanY;
+            }
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string device, int n, ref Mode mode);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(ref Mode mode, int flags);
+            [DllImport("user32.dll")] static extern bool SystemParametersInfoW(int action, int param, out Rect rect, int flags);
+            [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out Rect rect);
+            [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr window, ref Point point);
+            [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+            public static string UseLargestScreen() {
+              var mode = new Mode(); mode.Size = (short)Marshal.SizeOf(typeof(Mode)); var best = mode; string all = "";
+              for (int i = 0; EnumDisplaySettingsW(null, i, ref mode); i++) {
+                string size = mode.Width + "x" + mode.Height; if (!all.Contains(size)) all += size + " ";
+                if ((long)mode.Width * mode.Height > (long)best.Width * best.Height) best = mode;
+              }
+              return "available: " + all + "| chose " + best.Width + "x" + best.Height + ", result " + ChangeDisplaySettingsW(ref best, 0);
+            }
+            public static Rect WorkArea() { Rect r; SystemParametersInfoW(0x30, 0, out r, 0); return r; }
+            /// The part of the window the app draws in, in screen pixels.
+            public static Rect Client(IntPtr window) {
+              Rect r; GetClientRect(window, out r); var p = new Point(); ClientToScreen(window, ref p);
+              r.Left = p.X; r.Top = p.Y; r.Right += p.X; r.Bottom += p.Y; return r;
+            }
+          }
+          '@
+          [void][Win]::SetProcessDPIAware()
+          Write-Host "Screen sizes $([Win]::UseLargestScreen())"
+          Start-Sleep 5
           $folders = "$env:LOCALAPPDATA\PowerBrave", "$env:ProgramFiles\PowerBrave"
 
           function Find-App {
@@ -80,7 +121,7 @@ jobs:
             if ($p.HasExited) { throw "${kind}: the app closed by itself, exit code $($p.ExitCode)" }
             Write-Host "${kind}: running, window title '$($p.MainWindowTitle)'"
 
-            $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $size = [System.Drawing.Size]::new([Win]::GetSystemMetrics(0), [Win]::GetSystemMetrics(1))
             $image = [System.Drawing.Bitmap]::new($size.Width, $size.Height)
             [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
             $image.Save("$PWD\screenshots\$kind.png")
@@ -91,6 +132,14 @@ jobs:
             Write-Host "${kind}: $($colours.Count) colours on screen"
             if ($p.MainWindowTitle -ne 'PowerBrave') { throw "${kind}: the PowerBrave window did not open" }
             if ($colours.Count -lt 20) { throw "${kind}: the screen looks blank" }
+
+            # The tab bar is at the bottom of the window, so nothing of it may be behind the taskbar.
+            $work = [Win]::WorkArea()
+            $client = [Win]::Client($p.MainWindowHandle)
+            Write-Host "${kind}: screen $($size.Width)x$($size.Height), taskbar starts at $($work.Bottom), app ends at $($client.Bottom)"
+            if ($work.Bottom -ge $size.Height) { throw "${kind}: no taskbar on this machine, so the check proves nothing" }
+            if (-not [Win]::IsZoomed($p.MainWindowHandle)) { throw "${kind}: the app did not open maximized" }
+            if ($client.Bottom -gt $work.Bottom) { throw "${kind}: the taskbar covers the bottom $($client.Bottom - $work.Bottom) px of the app" }
 
             Stop-Process -Id $p.Id -Force
             Start-Sleep 3
