@@ -35,3 +35,79 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+
+  # Installs, opens and uninstalls the app from each installer on a clean machine.
+  # Stops at the first screen: activating would register a device on the live server.
+  test-installers:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: windows-installers*
+          path: installers
+
+      - name: Install, open, screenshot, uninstall
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory screenshots | Out-Null
+          $folders = "$env:LOCALAPPDATA\PowerBrave", "$env:ProgramFiles\PowerBrave"
+
+          function Find-App {
+            Get-ChildItem $folders -Filter *.exe -ErrorAction SilentlyContinue |
+              Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
+          }
+
+          function Run($file, $arguments) {
+            $p = Start-Process $file $arguments -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "$file $arguments exited with $($p.ExitCode)" }
+          }
+
+          function Test-Installer($kind, $install, $uninstall) {
+            if (Find-App) { throw "${kind}: the app was already installed before the test" }
+            & $install
+            $app = Find-App
+            if (-not $app) { throw "${kind}: the app was not installed" }
+            Write-Host "${kind}: installed $($app.FullName)"
+
+            $p = Start-Process $app.FullName -PassThru
+            Start-Sleep 30
+            $p.Refresh()
+            if ($p.HasExited) { throw "${kind}: the app closed by itself, exit code $($p.ExitCode)" }
+            Write-Host "${kind}: running, window title '$($p.MainWindowTitle)'"
+
+            $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $image = [System.Drawing.Bitmap]::new($size.Width, $size.Height)
+            [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+            $image.Save("$PWD\screenshots\$kind.png")
+            $colours = [System.Collections.Generic.HashSet[int]]::new()
+            for ($x = 0; $x -lt $image.Width; $x += 8) {
+              for ($y = 0; $y -lt $image.Height; $y += 8) { [void]$colours.Add($image.GetPixel($x, $y).ToArgb()) }
+            }
+            Write-Host "${kind}: $($colours.Count) colours on screen"
+            if ($p.MainWindowTitle -ne 'PowerBrave') { throw "${kind}: the PowerBrave window did not open" }
+            if ($colours.Count -lt 20) { throw "${kind}: the screen looks blank" }
+
+            Stop-Process -Id $p.Id -Force
+            Start-Sleep 3
+            & $uninstall
+            # The exe uninstaller finishes in the background, so give it a moment.
+            for ($i = 0; (Find-App) -and $i -lt 30; $i++) { Start-Sleep 1 }
+            if (Find-App) { throw "${kind}: the app is still there after uninstalling" }
+            Write-Host "${kind}: uninstalled"
+          }
+
+          $exe = (Get-ChildItem installers -Recurse -Filter *.exe).FullName
+          $msi = (Get-ChildItem installers -Recurse -Filter *.msi).FullName
+          Test-Installer 'exe' { Run $exe '/S' } { Run "$env:LOCALAPPDATA\PowerBrave\uninstall.exe" '/S' }
+          Test-Installer 'msi' { Run msiexec "/i `"$msi`" /qn /norestart" } { Run msiexec "/x `"$msi`" /qn /norestart" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-test-screenshots
+          path: screenshots
