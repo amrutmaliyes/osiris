@@ -19,7 +19,6 @@
         "minHeight": 400,
         "maximized": true,
         "minimizable": false,
-        "maximizable": false,
         "height": 800
       }
     ],
