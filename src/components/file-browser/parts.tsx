@@ -1,6 +1,6 @@
 // Ports of mobile components/file-browser/{styles, categories, Breadcrumbs, FileListItem,
 // EmptyState, RootGreeting, GridSectionHeader, GridFooterHelp, CategoryTabs} plus the shared folder tile.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { Theme } from "@/constants/theme";
@@ -64,8 +64,10 @@ export const gridLayout = (width: number) => {
 
 export function useWidth(ref: React.RefObject<HTMLElement | null>) {
   const [w, setW] = useState(window.innerWidth);
-  useEffect(() => {
+  // Measured before the first paint: innerWidth ignores the board scale, so it is too wide on big screens.
+  useLayoutEffect(() => {
     if (!ref.current) return;
+    setW(ref.current.clientWidth);
     const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
     ro.observe(ref.current);
     return () => ro.disconnect();
@@ -122,8 +124,8 @@ export function FileListItem({ isFile, onPress, displayName, showChevron = true 
   );
 }
 
-export function EmptyState({ error, onRetry, heading, subheading, icon = "folder-open" }: {
-  error?: string | null; onRetry?: () => void; heading?: string; subheading?: string; icon?: string;
+export function EmptyState({ error, onRetry, heading, subheading, icon = "folder-open", children }: {
+  error?: string | null; onRetry?: () => void; heading?: string; subheading?: string; icon?: string; /** Buttons for what to do next. */ children?: React.ReactNode;
 }) {
   const theme = useAppTheme();
   const { t } = useTranslation("fileBrowser");
@@ -148,6 +150,7 @@ export function EmptyState({ error, onRetry, heading, subheading, icon = "folder
       </div>
       <ThemedText type="subtitle" style={{ marginTop: 16, textAlign: "center", paddingLeft: 32, paddingRight: 32 }}>{heading ?? t("emptyState.defaultHeading")}</ThemedText>
       <ThemedText type="body" style={{ marginTop: 8, textAlign: "center", paddingLeft: 32, paddingRight: 32, opacity: 0.8 }}>{subheading ?? t("emptyState.defaultSubheading")}</ThemedText>
+      {children && <div className="flex-row" style={{ gap: 12, marginTop: 24 }}>{children}</div>}
     </div>
   );
 }

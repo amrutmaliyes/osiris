@@ -5,9 +5,16 @@ import { useTranslation } from "react-i18next";
 import { useApp } from "@/contexts/AppContext";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import AmbientBackdrop from "@/components/common/AmbientBackdrop";
-import { MaterialIcon } from "@/components/ui/Icon";
+import { Link, useLocation, useOutletContext } from "react-router-dom";
+import { FontAwesome, MaterialIcon } from "@/components/ui/Icon";
+import { localViewerFile, useViewer } from "@/components/file-viewer/useViewer";
+import { useIsConnected } from "@/hooks/useIsConnected";
+import type { TabsContext } from "@/navigation/TabsLayout";
+import { fetchProgressDashboard } from "@/services/progressTracker";
+import { useCurrentUserId } from "@/utils/currentUser";
+import { fileDisplayName } from "@/utils/fileDisplayName";
 import * as SecureStore from "@/platform/secureStore";
-import { getUserByUsername, PartnerDetails, UserData } from "@/utils/database";
+import { type ContinueLearningItem, getUserByUsername, PartnerDetails, UserData } from "@/utils/database";
 import type { Theme } from "@/constants/theme";
 
 const IS_SMALL_SCREEN = () => window.innerWidth < 600;
@@ -38,7 +45,7 @@ export default function Dashboard() {
   return (
     <div className="h-full overflow-hidden" style={{ background: colors.background }}>
       <AmbientBackdrop />
-      <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" style={{ padding: spacing.md, paddingBottom: spacing.xl }}>
+      <div tabIndex={0} className="min-h-0 flex-1 overflow-y-auto" style={{ padding: spacing.md, paddingBottom: spacing.xl }}>
         <div className="flex-1" style={{ zIndex: 1 }}>
           {/* DashboardHeader */}
           <section className="overflow-hidden" style={{ marginBottom: spacing.lg, borderRadius: 20, marginLeft: spacing.xs, marginRight: spacing.xs, background: colors.surface, boxShadow: theme.shadows.md }}>
@@ -49,11 +56,91 @@ export default function Dashboard() {
             </div>
           </section>
 
+          <ContinueLearning theme={theme} />
+          <Shortcuts theme={theme} />
           <InstitutionalDetails theme={theme} />
           {partnerDetails && <PartnerCard theme={theme} partnerDetails={partnerDetails} />}
         </div>
       </div>
     </div>
+  );
+}
+
+const TYPE_ICONS: Record<string, string> = { video: "play-circle-outline", pdf: "menu-book", quiz: "quiz", image: "image" };
+
+function Row({ theme, title, minWidth, children }: { theme: Theme; title: string; minWidth: number; children: React.ReactNode }) {
+  const { colors, spacing } = theme;
+  return (
+    <section style={{ marginBottom: spacing.lg, marginLeft: spacing.xs, marginRight: spacing.xs }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: colors.text, marginBottom: spacing.sm }}>{title}</h2>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${minWidth}px, 1fr))`, gap: spacing.md }}>{children}</div>
+    </section>
+  );
+}
+
+/** The latest unfinished items that can be opened right now; each continues where it was left. */
+function ContinueLearning({ theme }: { theme: Theme }) {
+  const { t } = useTranslation("progress");
+  const { isOnline } = useApp();
+  const isConnected = useIsConnected();
+  const userId = useCurrentUserId();
+  const { key: visit } = useLocation(); // also changes when the viewer closes, so the bars move
+  const [items, setItems] = useState<ContinueLearningItem[]>([]);
+  const { open, viewer } = useViewer(localViewerFile); // Progress rows hold full paths and stream URLs already.
+  const { colors, spacing } = theme;
+
+  useEffect(() => {
+    if (!userId) { setItems([]); return; }
+    let cancelled = false;
+    fetchProgressDashboard(userId).then((d) => { if (!cancelled) setItems(d.continueLearning); })
+      .catch((e) => console.error("Failed to load continue learning:", e));
+    return () => { cancelled = true; };
+  }, [userId, visit]);
+
+  const shown = items.filter((i) => !i.isCompleted && (/^https?:/i.test(i.contentUri) ? isOnline && isConnected : true)).slice(0, 4);
+  return (
+    <>
+      {shown.length > 0 && (
+        <Row theme={theme} title={t("continueLearning.title")} minWidth={240}>
+          {shown.map((item) => {
+            const percent = Math.round(item.progressPercent);
+            return (
+              <button key={item.contentUri} type="button" className="flex flex-col text-left hover:brightness-125 active:opacity-80"
+                onClick={() => open({ uri: item.contentUri, name: item.contentName }, undefined, item.lastPosition)}
+                style={{ padding: spacing.md, borderRadius: 12, background: colors.surface, border: `1px solid ${colors.border}`, minWidth: 0 }}>
+                <span className="flex w-full flex-row items-center" style={{ gap: 12 }}>
+                  <MaterialIcon name={TYPE_ICONS[item.contentType] ?? "insert-drive-file"} size={28} color={colors.primary} />
+                  <span className="min-w-0 flex-1 truncate" style={{ fontSize: 16, fontWeight: 600, color: colors.text }}>{fileDisplayName(item.contentName)}</span>
+                </span>
+                <span aria-hidden="true" className="block w-full overflow-hidden" style={{ height: 6, borderRadius: 3, marginTop: 12, background: colors.border }}>
+                  <span className="block" style={{ height: "100%", width: `${Math.max(2, percent)}%`, background: colors.primary }} />
+                </span>
+                <span style={{ fontSize: 12, marginTop: 6, color: colors.textSecondary }}>{t(`contentTypeLabels.${item.contentType}`)} · {t("continueLearning.percentComplete", { percent })}</span>
+              </button>
+            );
+          })}
+        </Row>
+      )}
+      {viewer}
+    </>
+  );
+}
+
+function Shortcuts({ theme }: { theme: Theme }) {
+  const { t } = useTranslation("dashboard");
+  const { shortcuts } = useOutletContext<TabsContext>();
+  const { colors, spacing } = theme;
+  if (!shortcuts.length) return null;
+  return (
+    <Row theme={theme} title={t("quickAccess.title")} minWidth={150}>
+      {shortcuts.map(({ to, label, icon }) => (
+        <Link key={label} to={to} className="flex flex-row items-center hover:brightness-125 active:opacity-80"
+          style={{ gap: 12, padding: spacing.md, borderRadius: 12, background: colors.surface, border: `1px solid ${colors.border}` }}>
+          <FontAwesome name={icon} size={24} color={colors.primary} />
+          <span style={{ fontSize: 16, fontWeight: 600, color: colors.text }}>{label}</span>
+        </Link>
+      ))}
+    </Row>
   );
 }
 

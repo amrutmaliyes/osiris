@@ -31,7 +31,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [isActivated, setIsActivated] = useState(false);
   const [isExpired, setIsExpired] = useState(false);
   const [isLoggedIn, setIsLoggedInState] = useState(false);
-  const [isOnline, setIsOnline] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => localStorage.getItem('secure:online_mode') === 'true');
   const [deviceInfo, setDeviceInfo] = useState<ActivationData | null>(null);
   const [deviceId, setDeviceId] = useState('');
   const [partnerDetails, setPartnerDetails] = useState<PartnerDetails | null>(null);
@@ -78,6 +78,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const toggleOnlineStatus = useCallback((value: boolean) => {
     setIsOnline(value);
+    void SecureStore.setItemAsync('online_mode', String(value));
   }, []);
 
   const checkActivationStatus = useCallback(async () => {

@@ -17,7 +17,8 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, active = true
     const ownsFocus = () => dialogs[dialogs.length - 1] === el;
     const items = () => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)]
       .filter((n) => n.tabIndex >= 0 && n.getClientRects().length > 0 && !n.closest('[inert],[aria-hidden="true"]'));
-    const focusFirst = () => (items()[0] ?? el).focus({ preventScroll: true });
+    // The video player takes the focus itself, so its Back button isn't what Space presses.
+    const focusFirst = () => (el.querySelector<HTMLElement>("[data-autofocus]") ?? items()[0] ?? el).focus({ preventScroll: true });
     if (ownsFocus() && !el.contains(document.activeElement)) focusFirst();
     const onFocus = (e: FocusEvent) => {
       if (ownsFocus() && !el.contains(e.target as Node)) focusFirst();

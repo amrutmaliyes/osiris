@@ -45,7 +45,7 @@ historical; update it only after measuring. No commits or test-data changes were
    (`../osiris-mobile-application`, branch `feature/ui-revamp`, source of truth incl. its uncommitted work).
 2. Every screen matches mobile visually — verified screenshot vs screenshot, iterate until it matches.
 3. Works fully with **mouse wheel, clicks and keyboard** (WCAG 2.2 AA), not touch-only.
-4. Opens **fullscreen**, is **responsive** at every window size and works on low- to high-density screens.
+4. Opens **maximized** with the title bar and close button visible (no minimize; replaced fullscreen on 2026-12-31), is **responsive** at every window size and works on low- to high-density screens.
 
 Nothing is committed in any repo. Don't commit unless the user asks.
 
@@ -71,7 +71,7 @@ Nothing is committed in any repo. Don't commit unless the user asks.
   `node scripts/check-ticket-updates.mjs` passed in the run just before.
 
 ### Written but NOT yet verified (two agents were stopped mid-work)
-- **Fullscreen:** `src-tauri/tauri.conf.json` has `"fullscreen": true`, `minWidth` 800 and `minHeight` 400.
+- **Fullscreen:** `src-tauri/tauri.conf.json` has `"maximized": true` (minimize/maximize disabled), `minWidth` 800 and `minHeight` 400.
   F11 toggles fullscreen (`src/main.tsx`), and capabilities have `core:window:allow-set-fullscreen` and
   `allow-is-fullscreen`. `scripts/build-e2e.mjs` overrides the window to non-fullscreen for the harness.
   **The e2e binary must be rebuilt once (`REBUILD=1 ./shoot.sh`) before any harness run.**

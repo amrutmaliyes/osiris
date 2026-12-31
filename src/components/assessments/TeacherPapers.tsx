@@ -1,5 +1,5 @@
 // Port of mobile components/assessments/TeacherPapers.tsx.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/file-browser/parts";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
@@ -32,6 +32,16 @@ export function TeacherPapers({ offline = false }: { offline?: boolean }) {
 
   // ── Generator ── ('random' or 'manual' while one is open)
   const [generating, setGenerating] = useState<'random' | 'manual' | null>(null);
+  // Set by the open generator while it holds anything the teacher entered.
+  const dirty = useRef(false);
+  const closeGenerator = () => {
+    if (!dirty.current) return setGenerating(null);
+    // Keeping the paper is the default: it gets the focus, and Escape does the same.
+    appAlert.warning(t('teacher.discardTitle'), t('teacher.discardMessage'), [
+      { text: t('teacher.discard'), style: 'destructive', onPress: () => setGenerating(null) },
+      { text: t('teacher.keepEditing') },
+    ]);
+  };
   const [catalog, setCatalog] = useState<AssignmentCatalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [schoolName, setSchoolName] = useState('');
@@ -170,18 +180,19 @@ export function TeacherPapers({ offline = false }: { offline?: boolean }) {
   const loading = <div role="status" className="flex-1 items-center justify-center"><ActivityIndicator size="large" color={colors.primary} label={t("common:loading")} /></div>;
 
   const renderGenerator = () => {
+    dirty.current = false; // Until a generator below says otherwise.
     if (catalogError !== null) return <EmptyState error={catalogError} onRetry={loadCatalog} />;
     if (!catalog) return loading;
     if (!catalog.chapters.length) return <EmptyState heading={t("teacher.noChaptersHeading")} subheading={t("teacher.noChaptersSubheading")} icon="assignment" />;
     const shared = {
-      catalog, defaultSchoolName: schoolName, onCreated: paperCreated,
+      catalog, dirty, defaultSchoolName: schoolName, onCreated: paperCreated,
       onResetError: async (code: string | undefined) => {
         const reset = await handleResetError(code);
         if (reset) setGenerating(null);
         return reset;
       },
     };
-    return generating === "manual" ? <ManualPaper {...shared} onCancel={() => setGenerating(null)} /> : <RandomPaper {...shared} />;
+    return generating === "manual" ? <ManualPaper {...shared} onCancel={closeGenerator} /> : <RandomPaper {...shared} />;
   };
 
   const renderList = () => {
@@ -230,7 +241,7 @@ export function TeacherPapers({ offline = false }: { offline?: boolean }) {
         <Button title={t("teacher.myPapers")} onPress={() => { setIsListOpen(true); void loadPapers(); }} size="small" variant="outline" fullWidth={false} leftIcon={icon("history", colors.primary)} />
       </div>
 
-      {generating && sheet(generating === "manual" ? t("teacher.manualTitle") : t("teacher.create"), () => setGenerating(null), renderGenerator())}
+      {generating && sheet(generating === "manual" ? t("teacher.manualTitle") : t("teacher.create"), closeGenerator, renderGenerator())}
       {isListOpen && sheet(t("teacher.myPapers"), () => setIsListOpen(false), renderList())}
 
       {open && (

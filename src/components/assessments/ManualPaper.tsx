@@ -25,8 +25,8 @@ type Results = { base: string; request: string; items: BankQuestion[]; hasMore: 
 // The same steps as a random paper (RandomPaper): details, who it's for, then
 // categories. Here each category's questions are picked by hand, not drawn.
 // The paper is built on the device and saved in one request when finalized.
-export function ManualPaper({ catalog, defaultSchoolName, onCreated, onCancel, onResetError }: {
-  catalog: AssignmentCatalog; defaultSchoolName: string; onCreated: (paper: GeneratedPaper) => void; onCancel: () => void;
+export function ManualPaper({ catalog, dirty, defaultSchoolName, onCreated, onCancel, onResetError }: {
+  catalog: AssignmentCatalog; dirty: React.MutableRefObject<boolean>; defaultSchoolName: string; onCreated: (paper: GeneratedPaper) => void; onCancel: () => void;
   onResetError: (code: string | undefined) => Promise<boolean>;
 }) {
   const { colors, spacing } = useAppTheme();
@@ -58,6 +58,8 @@ export function ManualPaper({ catalog, defaultSchoolName, onCreated, onCancel, o
   // ── Selected ──
   const [picked, setPicked] = useState<Picked[]>([]);
   const [finalizing, setFinalizing] = useState(false);
+  const edited = !!(title || duration || instructions || sections.length) || schoolName !== defaultSchoolName || scope.edited;
+  useEffect(() => { dirty.current = edited; });
 
   // The active category's questions, for who the paper is for.
   const active = sections.find((s) => s.key === activeKey);

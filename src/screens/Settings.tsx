@@ -264,7 +264,7 @@ export default function Settings() {
         ))}
       </div>
 
-      <div role="tabpanel" id="settings-panel" aria-labelledby={`settings-tab-${activeTab}`} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" style={{ padding: 16, gap: 16 }}>
+      <div role="tabpanel" id="settings-panel" aria-labelledby={`settings-tab-${activeTab}`} className="min-h-0 flex-1 overflow-y-auto" style={{ padding: 16, gap: 16 }}>
         {activeTab === "content" ? (
           <>
             <section style={card}>

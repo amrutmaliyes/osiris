@@ -469,7 +469,7 @@ export default function Progress() {
           <ActivityIndicator color="#000000" />
         </div>
       )}
-      <div onWheel={onWheel} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" style={{ padding: 16, paddingBottom: 36, gap: 12 }}>
+      <div onWheel={onWheel} className="min-h-0 flex-1 overflow-y-auto" style={{ padding: 16, paddingBottom: 36, gap: 12 }}>
         <section style={{ background: colors.surface, borderRadius: 16, padding: 18, border: `1px solid ${colors.border}` }}>
           <div className="flex-row items-start justify-between" style={{ gap: 8 }}>
             <div className="flex-1">

@@ -3,7 +3,7 @@
 // admin). Offline: the Assessments folder of the content folder picked in Settings.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import AmbientBackdrop from "@/components/common/AmbientBackdrop";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
@@ -60,13 +60,15 @@ function AssignedPapers() {
   const { t } = useTranslation("content");
   const { t: tBrowser } = useTranslation("fileBrowser");
   const handleResetError = useDeviceResetGuard();
-  const { key: focusKey } = useLocation();
   const [assignments, setAssignments] = useState<Assignment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Admin cover images by folder name, as Explore gets them; bundled art is the fallback.
   const [folderImages, setFolderImages] = useState<Record<string, string>>({});
   // Folder names picked so far, one per levels entry.
-  const [path, setPath] = useState<string[]>([]);
+  // In the URL, so Back goes up a folder and the tab reopens where it was left.
+  const [params, setParams] = useSearchParams();
+  const path = useMemo(() => params.getAll("at"), [params]);
+  const setPath = (next: string[]) => setParams(next.map((name) => ["at", name] as [string, string]));
   const [selected, setSelected] = useState<Assignment | null>(null);
   const [paperHtml, setPaperHtml] = useState<string | null>(null);
   const [paperError, setPaperError] = useState<string | null>(null);
@@ -83,9 +85,8 @@ function AssignedPapers() {
     }
   }, [handleResetError]);
 
-  // Refresh and go back to the top on every visit, so newly finalized papers
-  // appear and it behaves like Explore.
-  useEffect(() => { setPath([]); void load(); }, [load, focusKey]);
+  // Refresh on every visit, so newly finalized papers appear.
+  useEffect(() => { void load(); }, [load]);
 
   // Fetched here (not by the frame) so device headers are sent and failures are retryable.
   const openAssignment = useCallback(async (a: Assignment) => {
@@ -137,7 +138,7 @@ function AssignedPapers() {
     : assignments.length === 0 ? <EmptyState heading={t("assessments.emptyHeading")} subheading={t("assessments.emptySubheading")} icon="assignment" />
     : !atPapers ? folderGrid()
     : (
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" style={{ padding: spacing.md, gap: spacing.xs }}>
+      <div className="min-h-0 flex-1 overflow-y-auto" style={{ padding: spacing.md, gap: spacing.xs }}>
         {papers.map((item) => {
           const meta = [
             item.subjects,

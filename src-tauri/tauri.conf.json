@@ -17,7 +17,9 @@
         "width": 1200,
         "minWidth": 800,
         "minHeight": 400,
-        "fullscreen": true,
+        "maximized": true,
+        "minimizable": false,
+        "maximizable": false,
         "height": 800
       }
     ],

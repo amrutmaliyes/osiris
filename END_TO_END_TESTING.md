@@ -49,7 +49,7 @@ separately; do not infer a pass from a screenshot being saved or a route loading
 | Accessibility | Axe WCAG A/AA on every screen and state; actual Tab/Shift+Tab/Enter/Space/arrows/Home/End/Escape; names, focus visibility/containment/return, wheel routing, targets and manual screen-reader review. Report contrast failures without retheming. |
 | Responsive | Every screen, scrolled region, grid, overlay and viewer at 800×400, 943×410, 1024×600, 1280×720, 1366×768, 1440×900, 1600×900, 1920×1080, 2560×1440 and 3840×2160. Check clipping, overlaps, page overflow, tabs and modal scrollability. Simulated large canvases must be labeled. |
 | Visual parity | Re-capture matching phone-reference states at 943×410, run `compare.py`, inspect diff images and update measured results. Respect the handoff's accepted font/tint/data/native-control differences. |
-| Fullscreen/density | Launch the normal app with `npm run tauri dev`; confirm fullscreen startup, F11 in both directions and windowed minimum dimensions. Check actual low/high-density screens and PDF/raster sharpness; fitted virtual canvases do not prove physical density quality. |
+| Fullscreen/density | Launch the normal app with `npm run tauri dev`; confirm maximized startup with a visible close button and no usable minimize, F11 in both directions and windowed minimum dimensions. Check actual low/high-density screens and PDF/raster sharpness; fitted virtual canvases do not prove physical density quality. |
 
 ## Resume execution
 
