@@ -46,6 +46,8 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           pattern: windows-installers*
@@ -56,43 +58,7 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory screenshots | Out-Null
-          Add-Type @'
-          using System;
-          using System.Runtime.InteropServices;
-          public static class Win {
-            [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
-            [StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
-            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Mode {
-              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
-              public short SpecVersion, DriverVersion, Size, DriverExtra; public int Fields, X, Y, Orientation, FixedOutput;
-              public short Color, Duplex, YResolution, TTOption, Collate;
-              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form;
-              public short LogPixels; public int Bits, Width, Height, Flags, Frequency, IcmMethod, IcmIntent, Media, Dither, R1, R2, PanX, PanY;
-            }
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string device, int n, ref Mode mode);
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(ref Mode mode, int flags);
-            [DllImport("user32.dll")] static extern bool SystemParametersInfoW(int action, int param, out Rect rect, int flags);
-            [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out Rect rect);
-            [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr window, ref Point point);
-            [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
-            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
-            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-            public static string UseLargestScreen() {
-              var mode = new Mode(); mode.Size = (short)Marshal.SizeOf(typeof(Mode)); var best = mode; string all = "";
-              for (int i = 0; EnumDisplaySettingsW(null, i, ref mode); i++) {
-                string size = mode.Width + "x" + mode.Height; if (!all.Contains(size)) all += size + " ";
-                if ((long)mode.Width * mode.Height > (long)best.Width * best.Height) best = mode;
-              }
-              return "available: " + all + "| chose " + best.Width + "x" + best.Height + ", result " + ChangeDisplaySettingsW(ref best, 0);
-            }
-            public static Rect WorkArea() { Rect r; SystemParametersInfoW(0x30, 0, out r, 0); return r; }
-            /// The part of the window the app draws in, in screen pixels.
-            public static Rect Client(IntPtr window) {
-              Rect r; GetClientRect(window, out r); var p = new Point(); ClientToScreen(window, ref p);
-              r.Left = p.X; r.Top = p.Y; r.Right += p.X; r.Bottom += p.Y; return r;
-            }
-          }
-          '@
+          . ./scripts/windows-window.ps1
           [void][Win]::SetProcessDPIAware()
           Write-Host "Screen sizes $([Win]::UseLargestScreen())"
           Start-Sleep 5
@@ -159,4 +125,63 @@ jobs:
         if: always()
         with:
           name: install-test-screenshots
+          path: screenshots
+
+  # Signs in with the test key and photographs the tab bar above the taskbar. Only on the test/sign-in branch:
+  # every run uses a device slot of that key on the live server, until an admin resets the device.
+  sign-in:
+    needs: test-installers
+    if: github.ref == 'refs/heads/test/sign-in'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: windows-installers*
+          path: installers
+
+      - name: Activate, sign in, screenshot
+        shell: pwsh
+        env:
+          TEST_PRODUCT_KEY: ${{ secrets.TEST_PRODUCT_KEY }}
+          TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+        run: |
+          if (-not $env:TEST_PRODUCT_KEY) { throw 'Add the TEST_PRODUCT_KEY, TEST_USERNAME and TEST_PASSWORD secrets first' }
+          Add-Type -AssemblyName System.Drawing
+          . ./scripts/windows-window.ps1
+          New-Item -ItemType Directory screenshots | Out-Null
+          [void][Win]::SetProcessDPIAware()
+          Write-Host "Screen sizes $([Win]::UseLargestScreen())"
+          Start-Sleep 5
+
+          Start-Process (Get-ChildItem installers -Recurse -Filter *.exe).FullName '/S' -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA\PowerBrave" -Filter *.exe | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          $p = Start-Process $app.FullName -PassThru
+          node scripts/windows-sign-in.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Signing in or checking the tab bar failed' }
+
+          $p.Refresh()
+          $width = [Win]::GetSystemMetrics(0); $height = [Win]::GetSystemMetrics(1)
+          $image = [System.Drawing.Bitmap]::new($width, $height)
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+          $image.Save("$PWD\screenshots\signed-in.png")
+          $work = [Win]::WorkArea()
+          $client = [Win]::Client($p.MainWindowHandle)
+          Write-Host "Screen ${width}x${height}, taskbar starts at $($work.Bottom), app ends at $($client.Bottom)"
+          if ($client.Bottom -gt $work.Bottom) { throw "The taskbar covers the bottom $($client.Bottom - $work.Bottom) px of the tab bar" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-in-screenshot
           path: screenshots
