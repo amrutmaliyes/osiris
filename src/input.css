@@ -81,6 +81,11 @@ button:disabled {
    flex column, relatively positioned, no shrink — so margins never collapse
    and ported layouts measure exactly like mobile. Utilities still override. */
 @layer base {
+  /* Always-visible scrollbars: a mouse user has no other hint that there is more below. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: var(--color-text-secondary) content-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--color-primary); }
+
   div, section, header, nav, main, aside, form, article, footer {
     display: flex;
     flex-direction: column;

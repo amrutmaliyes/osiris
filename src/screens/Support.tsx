@@ -198,7 +198,7 @@ export default function Support() {
   return (
     <div className="h-full overflow-hidden">
       <AmbientBackdrop />
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" style={{ padding: 16 }}>
+      <div className="min-h-0 flex-1 overflow-y-auto" style={{ padding: 16 }}>
         {partnerCard}
 
         <MyTickets

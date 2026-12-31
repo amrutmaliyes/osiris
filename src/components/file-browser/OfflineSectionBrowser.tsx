@@ -1,10 +1,11 @@
 // Port of mobile components/file-browser/OfflineSectionBrowser.tsx (+ Dashboard FileBrowserSection):
 // browses one section of the content folder picked in Settings — the offline twin of OnlineFileBrowser.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAppTheme } from "@/contexts/ThemeContext";
-import { TransitionLoader } from "@/components/common/AppChrome";
+import Button from "@/components/ui/Button";
+import { useApp } from "@/contexts/AppContext";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
 import { localViewerFile, useViewer } from "@/components/file-viewer/useViewer";
 import { CatalogData, getCatalog } from "@/utils/database";
@@ -25,21 +26,20 @@ export function OfflineSectionBrowser({ section }: { section: ContentSection }) 
   const { key: focusKey } = useLocation(); // changes on every visit, like useFocusEffect
   // undefined = still resolving, null = no folder for this section, 'unreadable' = the picked folder can't be read.
   const [root, setRoot] = useState<string | null | "unreadable" | undefined>(undefined);
-  const [pathHistory, setPathHistory] = useState<string[]>([]);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  // The open folders below the root, one `dir` each in the URL, so Back goes up a folder.
+  const [params, setParams] = useSearchParams();
+  const goTo = useNavigate();
+  const { toggleOnlineStatus } = useApp();
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const { open, viewer } = useViewer(localViewerFile);
 
-  // Re-resolve on every visit so a folder picked (or added) in Settings shows up, and the tab
-  // starts back at its root like the online browser does.
+  // Re-resolve on every visit so a folder picked (or added) in Settings shows up.
   useEffect(() => {
     let cancelled = false;
     resolveSectionRoot(section)
       .catch(() => "unreadable" as const)
       .then((uri) => {
-        if (cancelled) return;
-        setRoot(uri);
-        setPathHistory(uri && uri !== "unreadable" ? [uri] : []);
+        if (!cancelled) setRoot(uri);
       });
     return () => { cancelled = true; };
   }, [section, focusKey]);
@@ -48,11 +48,13 @@ export function OfflineSectionBrowser({ section }: { section: ContentSection }) 
     getCatalog().then((d) => setCatalog(d.syllabi.length || d.languages.length || d.classes.length ? d : null));
   }, []);
 
-  const navigate = useCallback((history: string[]) => {
-    setIsTransitioning(true);
-    setPathHistory(history);
-    setTimeout(() => setIsTransitioning(false), 300);
-  }, []);
+  const pathHistory = useMemo(() => {
+    if (!root || root === "unreadable") return [];
+    const dirs = params.getAll("dir");
+    // Folders from a content folder that has since been changed in Settings don't apply.
+    return [root, ...(dirs.every((d) => d.startsWith(root)) ? dirs : [])];
+  }, [root, params]);
+  const navigate = (history: string[]) => setParams(history.slice(1).map((dir) => ["dir", dir] as [string, string]));
   const onDirectoryPress = (dir: FileItem) => {
     if (dir.isDirectory) navigate([...pathHistory, dir.uri.endsWith("/") ? dir.uri : `${dir.uri}/`]);
   };
@@ -68,19 +70,22 @@ export function OfflineSectionBrowser({ section }: { section: ContentSection }) 
   if (root === undefined) {
     return <div role="status" className="flex-1 items-center justify-center"><ActivityIndicator size="large" color={theme.colors.primary} /></div>;
   }
+  const settingsButton = <Button title={t("tabs.settings")} onPress={() => goTo("/Settings")} variant="outline" fullWidth={false} />;
   if (root === "unreadable") {
-    return <EmptyState heading={t("offlineSection.unreadableHeading")} subheading={t("offlineSection.unreadableSubheading")} icon="folder-off" />;
+    return <EmptyState heading={t("offlineSection.unreadableHeading")} subheading={t("offlineSection.unreadableSubheading")} icon="folder-off">{settingsButton}</EmptyState>;
   }
   if (root === null) {
     // Section keys are the server folder names (content, skills, DigitalLibrary, …).
-    return <EmptyState heading={t("offlineSection.missingHeading")} subheading={t("offlineSection.missingSubheading", { folder: section })} icon="folder-off" />;
+    return <EmptyState heading={t("offlineSection.missingHeading")} subheading={t("offlineSection.missingSubheading", { folder: section })} icon="folder-off">
+      {settingsButton}
+      <Button title={t("offlineSection.goOnline")} onPress={() => toggleOnlineStatus(true)} fullWidth={false} />
+    </EmptyState>;
   }
 
   const currentPath = pathHistory[pathHistory.length - 1] ?? root;
   return (
     <div className="min-h-0 flex-1 self-stretch">
-      {isTransitioning && <div className="absolute inset-0 z-[1000]"><TransitionLoader /></div>}
-      <BreadcrumbBar stack={stack} onPress={onBreadcrumbPress} />
+      <BreadcrumbBar stack={stack} onPress={onBreadcrumbPress} onBack={pathHistory.length > 1 ? () => onBreadcrumbPress(pathHistory.length - 2) : undefined} />
       <FileBrowser key={currentPath} directoryUri={currentPath} onDirectoryPress={onDirectoryPress} onFilePress={open} catalog={catalog}
         navigationDepth={Math.max(0, pathHistory.length - 1)} pathNames={stack.slice(1).map((c) => c.name)} />
       {viewer}

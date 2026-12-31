@@ -16,15 +16,23 @@ import { PersonBar } from "@/components/people/PersonBar";
 import { setCurrentPerson } from "@/utils/currentUser";
 import headerLogo from "@/assets/images/splash-icon.png";
 
+export type TabsContext = { openDrawer: () => void; /** The content tabs, linking to where each was left. */ shortcuts: { to: string; label: string; icon: string }[] };
+
 type Tab = { path: string; label: string; icon: string; feature?: string };
 
 export default function TabsLayout() {
   const { t } = useTranslation("content");
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const { colors, typography } = theme;
   const { partnerDetails, enabledFeatures, isOnline, toggleOnlineStatus, deviceInfo, institutionLogo } = useApp();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Where each tab was left (its folder is in the query), so coming back to it resumes there.
+  const { pathname, search } = useLocation();
+  const lastSearch = useRef<Record<string, string>>({});
+  lastSearch.current[pathname] = search;
+  const linkTo = (path: string) => path + (lastSearch.current[path] ?? "");
 
   // null = never synced → show everything, so a fresh install isn't missing tabs.
   const isFeatureOn = useCallback((key?: string) => !key || enabledFeatures === null || enabledFeatures.includes(key), [enabledFeatures]);
@@ -39,6 +47,7 @@ export default function TabsLayout() {
     { path: "/TableOfContents", label: t("tabs.overview"), icon: "list-alt", feature: "overview" },
     { path: "/DigitalLibrary", label: t("tabs.digitalLibrary"), icon: "archive", feature: "digitalLibrary" },
   ].filter((tab) => isFeatureOn(tab.feature));
+  const shortcuts = tabs.filter((tab) => tab.feature).map((tab) => ({ to: linkTo(tab.path), label: tab.label, icon: tab.icon }));
 
   const handleToggleOnline = (value: boolean) => {
     toggleOnlineStatus(value);
@@ -64,19 +73,18 @@ export default function TabsLayout() {
           {institutionLogo && <img src={institutionLogo} alt="" style={{ width: 32, height: 32, borderRadius: 6, marginRight: 8, objectFit: "contain" }} />}
           <p className="truncate text-center" style={{ fontSize: 16, fontWeight: 600, color: colors.text }}>{institutionName}</p>
         </div>
-        {/* Mobile's marginRight: spacing[4] / spacing[2] are undefined keys (= 0); the 3 is measured from dashboard.png. */}
-        <label className="flex flex-row cursor-pointer items-center" style={{ marginRight: 3 }}>
+        <label className="flex flex-row cursor-pointer items-center" style={{ marginRight: 16, gap: 4 }}>
           <span style={{ ...typography.caption, color: isOnline ? colors.success : colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.5 }}>
             {isOnline ? t("common:online") : t("common:offline")}
           </span>
           <Switch value={isOnline} onValueChange={handleToggleOnline}
-            trackOn={isDark ? colors.primaryLight : colors.primary} trackOff={isDark ? colors.border : colors.divider} thumb={colors.background} scale={0.8} />
+            trackOn={colors.primary} trackOff={colors.textSecondary} thumb="#ffffff" />
         </label>
       </header>
 
       <PersonBar />
       <main id="main-content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-auto outline-none">
-        <Outlet context={{ openDrawer: () => setDrawerOpen(true) }} />
+        <Outlet context={{ openDrawer: () => setDrawerOpen(true), shortcuts } satisfies TabsContext} />
       </main>
 
       <nav aria-label="Main navigation" className="relative flex flex-row shrink-0 items-stretch"
@@ -88,8 +96,8 @@ export default function TabsLayout() {
           </button>
         )}
         {tabs.map((tab) => (
-          // @react-navigation bottom-tabs "below-icon" item: padding 5, top-anchored; 28 dp icon wrapper (+ marginTop 4), label under it.
-          <NavLink key={tab.path} to={tab.path} className="flex min-w-0 flex-1 flex-col items-center justify-start" style={{ padding: 5 }}>
+          // The open tab links to its own root. @react-navigation bottom-tabs "below-icon" item: padding 5, top-anchored; 28 dp icon wrapper (+ marginTop 4), label under it.
+          <NavLink key={tab.path} to={tab.path === pathname ? tab.path : linkTo(tab.path)} className="flex min-w-0 flex-1 flex-col items-center justify-start" style={{ padding: 5 }}>
             {({ isActive }) => {
               const color = isActive ? colors.primary : colors.text;
               return (
@@ -112,13 +120,13 @@ export default function TabsLayout() {
   );
 }
 
-export function Switch({ value, onValueChange, trackOn, trackOff, thumb, scale = 1 }: {
-  value: boolean; onValueChange: (v: boolean) => void; trackOn: string; trackOff: string; thumb: string; scale?: number;
+export function Switch({ value, onValueChange, trackOn, trackOff, thumb }: {
+  value: boolean; onValueChange: (v: boolean) => void; trackOn: string; trackOff: string; thumb: string;
 }) {
   // RN Android Switch (SwitchCompat), measured from login.png: 45 dp box, 28×14 track,
-  // 20 dp thumb overhanging the track ends by 3. `scale` = mobile's style transform (layout size unchanged).
+  // 20 dp thumb overhanging the track ends by 3.
   return (
-    <span className="relative inline-block shrink-0" style={{ width: 45, height: 24, transform: scale !== 1 ? `scale(${scale})` : undefined }}>
+    <span className="relative inline-block shrink-0" style={{ width: 45, height: 24 }}>
       <input type="checkbox" role="switch" checked={value} onChange={(e) => onValueChange(e.target.checked)}
         className="peer absolute inset-0 z-10 m-0 cursor-pointer opacity-0" />
       <span className="absolute rounded-full transition-colors" style={{ left: 11, width: 28, top: 5, height: 14, background: value ? trackOn : trackOff }} />
@@ -204,7 +212,7 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
           <p style={{ ...typography.heading3, color: colors.text, marginBottom: 4 }}>{user?.username || storedUsername || "User"}</p>
           {user?.name && <p style={{ ...typography.caption, color: colors.textSecondary }}>{user.name}</p>}
         </div>
-        <nav className="flex-1 overflow-auto [scrollbar-width:none]">
+        <nav className="flex-1 overflow-auto">
           {menuItems.map((item) => {
             const active = !item.isLogout && pathname.startsWith(item.route);
             return (

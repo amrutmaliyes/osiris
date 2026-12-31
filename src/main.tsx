@@ -44,13 +44,14 @@ function applyBoardScale() {
   const z = sw >= 960 ? sw / 720 : 1;
   const root = document.documentElement.style;
   root.zoom = z === 1 ? "" : String(z);
-  root.setProperty("--app-w", `${innerWidth / z}px`);
-  root.setProperty("--app-h", `${innerHeight / z}px`);
+  // Unscaled, input.css's 100vw/100vh already track the window, even when a resize event comes late.
+  root.setProperty("--app-w", z === 1 ? "" : `${innerWidth / z}px`);
+  root.setProperty("--app-h", z === 1 ? "" : `${innerHeight / z}px`);
 }
 applyBoardScale();
 addEventListener("resize", applyBoardScale);
 
-// F11 toggles fullscreen (the app opens fullscreen; macOS also has the green button / ⌃⌘F).
+// F11 toggles fullscreen (the app opens maximized, so the title bar and its close button stay visible).
 addEventListener("keydown", async (e) => {
   if (e.key !== "F11") return;
   e.preventDefault();

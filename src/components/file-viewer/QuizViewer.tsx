@@ -39,13 +39,10 @@ export default function QuizViewer({ xmlContent, userId, contentUri, contentName
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
-  const [score, setScore] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [showResult, setShowResult] = useState(false);
-  const [isCorrect, setIsCorrect] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
+  /** The answer given to each question, by index. Kept when going back, so none can be answered (or scored) twice. */
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [feedbackFor, setFeedbackFor] = useState<number | null>(null);
   const [showComplete, setShowComplete] = useState(false);
-  const [bounce, setBounce] = useState(false);
   const trackingUri = contentUri || "";
   const trackingName = contentName || trackingUri.split("/").pop() || "Quiz";
 
@@ -65,30 +62,31 @@ export default function QuizViewer({ xmlContent, userId, contentUri, contentName
   const current = questions?.[index];
   const total = questions?.length || 0;
   const isLast = index === total - 1;
+  const selected = answers[index];
+  const showResult = selected !== undefined;
+  const isCorrect = showResult && selected === current?.correctAnswer;
+  const score = questions?.filter((q, i) => answers[i] === q.correctAnswer).length ?? 0;
 
   const track = useCallback((e: Omit<Parameters<typeof trackProgressEvent>[0], "userId" | "contentUri" | "contentName" | "contentType">) => {
     if (userId) trackProgressEvent({ userId, contentUri: trackingUri, contentName: trackingName, contentType: "quiz", ...e }).catch((err) => console.warn("[QuizViewer] Failed to track", err));
   }, [userId, trackingUri, trackingName]);
 
   const select = (option: string) => {
-    if (!current || !questions) return;
+    if (!current || showResult) return;
     const correct = option === current.correctAnswer;
-    setSelected(option); setIsCorrect(correct); setShowResult(true); setBounce(true);
-    if (correct) setScore((s) => s + 1);
+    setAnswers((a) => ({ ...a, [index]: option }));
     track({ eventType: "quiz_answer", progressPercent: Math.min(100, ((index + 1) / total) * 100), lastPosition: index + 1, totalUnits: total, quizQuestionsAnswered: 1, eventValue: correct ? 1 : 0,
       detail: { question_no: index + 1, question: current.text, answer: option, correct } });
     setTimeout(() => {
       if (index === total - 1) {
         setShowComplete(true);
         track({ eventType: "quiz_completed", progressPercent: 100, lastPosition: total, totalUnits: total, isCompleted: true, eventValue: correct ? score + 1 : score });
-      } else setShowFeedback(true);
+      } else setFeedbackFor(index);
     }, 500);
   };
-  const next = () => {
-    if (index < total - 1) { setIndex((i) => i + 1); setSelected(null); setShowResult(false); setIsCorrect(false); setShowFeedback(false); setBounce(false); }
-    else setShowComplete(true);
-  };
-  const restart = () => { setIndex(0); setSelected(null); setShowResult(false); setIsCorrect(false); setScore(0); setShowComplete(false); setShowFeedback(false); setBounce(false); };
+  const goTo = (i: number) => { setIndex(i); setFeedbackFor(null); };
+  const next = () => { if (isLast) setShowComplete(true); else goTo(index + 1); };
+  const restart = () => { goTo(0); setAnswers({}); setShowComplete(false); };
 
   const center = "h-full items-center justify-center";
   if (error) return <div role="alert" className={center} style={{ padding: 24, background: c.background }}><MaterialIcon name="error-outline" size={48} color={c.error} /><p style={{ ...ty.body, color: c.error, textAlign: "center", marginTop: 16 }}>{error}</p></div>;
@@ -123,20 +121,12 @@ export default function QuizViewer({ xmlContent, userId, contentUri, contentName
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" style={{ paddingBottom: 32, paddingLeft: 16, paddingRight: 16 }}>
-        <div className="items-center" style={{ background: c.surface, borderRadius: 12, padding: 24, marginBottom: 24, boxShadow: shadows.sm, transition: "transform 300ms cubic-bezier(.34,1.56,.64,1)", transform: bounce ? "scale(1.05) translateY(-10px)" : "none" }}>
+      <div className="min-h-0 flex-1 overflow-y-auto" style={{ paddingBottom: 32, paddingLeft: 16, paddingRight: 16 }}>
+        <div className="items-center" style={{ background: c.surface, borderRadius: 12, padding: 24, marginBottom: 24, boxShadow: shadows.sm, transition: "transform 300ms cubic-bezier(.34,1.56,.64,1)", transform: showResult ? "scale(1.05) translateY(-10px)" : "none" }}>
           <div className="items-center justify-center" style={{ width: 60, height: 60, borderRadius: 30, background: c.primary, marginBottom: 16 }}>
             <span style={{ ...ty.heading1, color: c.text }}>?</span>
           </div>
           <p style={{ ...ty.body, fontSize: 20, textAlign: "center", color: c.text }}>{current.text}</p>
-        </div>
-        <div className="flex-row justify-between" style={{ marginBottom: 24, paddingLeft: 16, paddingRight: 16 }}>
-          <button type="button" className="flex flex-row items-center justify-center" style={navBtn(index === 0, c.primary)} disabled={index === 0} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
-            <MaterialIcon name="arrow-back" size={20} color="#fff" /><span style={navText}>{t("quiz.previous")}</span>
-          </button>
-          <button type="button" className="flex flex-row items-center justify-center" style={navBtn(isLast, c.success)} disabled={!showResult || isLast} onClick={next}>
-            <span style={navText}>{t("quiz.next")}</span><MaterialIcon name="arrow-forward" size={20} color="#fff" />
-          </button>
         </div>
         <div role="radiogroup" aria-label={current.text} style={{ marginTop: 24, paddingLeft: 16, paddingRight: 16 }}>
           {current.options.map((option, i) => {
@@ -151,10 +141,18 @@ export default function QuizViewer({ xmlContent, userId, contentUri, contentName
             );
           })}
         </div>
+        <div className="flex-row justify-between" style={{ marginTop: 12, paddingLeft: 16, paddingRight: 16 }}>
+          <button type="button" className="flex flex-row items-center justify-center" style={navBtn(index === 0, c.primary)} disabled={index === 0} onClick={() => goTo(index - 1)}>
+            <MaterialIcon name="arrow-back" size={20} color="#fff" /><span style={navText}>{t("quiz.previous")}</span>
+          </button>
+          <button type="button" className="flex flex-row items-center justify-center" style={navBtn(!showResult || isLast, c.success)} disabled={!showResult || isLast} onClick={next}>
+            <span style={navText}>{t("quiz.next")}</span><MaterialIcon name="arrow-forward" size={20} color="#fff" />
+          </button>
+        </div>
       </div>
 
-      <FeedbackModal visible={showFeedback && !showComplete} isCorrect={isCorrect} correctAnswer={current.correctAnswer} isLastQuestion={isLast}
-        onClose={() => setShowFeedback(false)} onNext={next} onRestart={restart} />
+      <FeedbackModal visible={feedbackFor === index && !showComplete} isCorrect={isCorrect} correctAnswer={current.correctAnswer} isLastQuestion={isLast}
+        onClose={() => setFeedbackFor(null)} onNext={next} onRestart={restart} />
       <CompleteModal visible={showComplete} score={score} totalQuestions={total} onClose={() => setShowComplete(false)} onRestart={restart} />
     </div>
   );

@@ -149,6 +149,8 @@ export default function NewActivation() {
             <div style={{ marginTop: 8 }}>
               <Button type="submit" title={isLoading ? t("newActivation.activating") : t("newActivation.activate")} variant="primary" fullWidth loading={isLoading} disabled={isLoading} />
             </div>
+            <Button title={t("common:back")} onPress={() => navigate("/activation-choice", { replace: true })} variant="text" fullWidth
+              style={{ marginTop: 8, alignSelf: "center" }} disabled={isLoading} />
           </div>
         </form>
       </main>

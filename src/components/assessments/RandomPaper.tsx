@@ -1,5 +1,5 @@
 // Port of mobile components/assessments/RandomPaper.tsx.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/ui/Button";
 import { MaterialIcon } from "@/components/ui/Icon";
@@ -18,8 +18,8 @@ const DEFAULT_COUNT = 5;
 
 // The app's version of the admin panel's automated paper: the details, who it's
 // for (once, for the whole paper), then categories with a number of questions each.
-export function RandomPaper({ catalog, defaultSchoolName, onCreated, onResetError }: {
-  catalog: AssignmentCatalog; defaultSchoolName: string; onCreated: (paper: GeneratedPaper) => void; onResetError: (code: string | undefined) => Promise<boolean>;
+export function RandomPaper({ catalog, dirty, defaultSchoolName, onCreated, onResetError }: {
+  catalog: AssignmentCatalog; dirty: React.MutableRefObject<boolean>; defaultSchoolName: string; onCreated: (paper: GeneratedPaper) => void; onResetError: (code: string | undefined) => Promise<boolean>;
 }) {
   const { colors, spacing } = useAppTheme();
   const { t } = useTranslation('content');
@@ -32,6 +32,8 @@ export function RandomPaper({ catalog, defaultSchoolName, onCreated, onResetErro
   const { choices, counted, labelFor, paperChapterIds } = scope;
   const [rows, setRows] = useState<Row[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const edited = !!(examName || duration || instructions || rows.length) || schoolName !== defaultSchoolName || scope.edited;
+  useEffect(() => { dirty.current = edited; });
 
   const maxFor = (row: Pick<Row, 'key' | 'categoryId'>) => Math.min(MAX_PER_ROW, availableFor(row, rows, choices));
   const isValid = (row: Row) => Number(row.quantity) >= 1 && Number(row.quantity) <= maxFor(row);

@@ -50,12 +50,17 @@
     "onlineOnlySubheading": "Connect to the internet to browse the Digital Library."
   },
   "offlineSection": {
+    "goOnline": "Go online",
     "missingHeading": "No folder for this tab",
     "missingSubheading": "Add a folder named \"{{folder}}\" inside the content folder chosen in Settings, or switch the toggle to Online.",
     "unreadableHeading": "Can't open the content folder",
     "unreadableSubheading": "The app no longer has access to the content folder. Choose it again in Settings."
   },
   "teacher": {
+    "discardTitle": "Discard this paper?",
+    "discardMessage": "What you've entered so far will be lost.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
     "create": "Create random paper",
     "myPapers": "My generated papers",
     "board": "Board",

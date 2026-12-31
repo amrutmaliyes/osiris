@@ -66,12 +66,27 @@ PARITY_SHOTS=/tmp/shots PARITY_STEPS='[{"wait":4500},{"shot":"login"}]' \
   npx wdio run wdio.conf.js --spec e2e/parity.spec.js
 ```
 
+## Deliberate differences from mobile
+
+Changed for mouse users on 2026-12-31; don't "fix" these back to match the phone:
+- Visible scrollbars, and an online/offline switch with a white knob. The switch is remembered between launches.
+- The open folder, chapter, category and file are history steps, so Back undoes one at a time, and a
+  tab reopens where it was left. Clicking the open tab goes to its root.
+- Empty offline tabs have Settings and Go online buttons.
+- Closing a half-written exam paper asks first.
+- The Dashboard has Continue learning (opens the item at its saved position; quizzes restart) and Quick Access.
+- Space plays and pauses a video.
+- The open chapter and category are highlighted.
+- A quiz's Previous and Next sit below the answers. Going back keeps the answers, so a question can't be scored twice.
+
+`e2e/desktop-navigation.spec.js` covers these.
+
 ## Fullscreen, board scaling and desktop input
 
-The normal Tauri window is configured to open fullscreen, with an 800×400 minimum when
-windowed. F11 toggles fullscreen; repeated keydown events are ignored. The WebDriver build
-explicitly overrides fullscreen to false so screenshots can use a controlled viewport.
-Fullscreen startup and F11 still require a native runtime check.
+The normal Tauri window is configured to open maximized, keeping the title bar and its close
+button visible; minimize and maximize are disabled. The minimum size is 800×400. F11 toggles fullscreen; repeated keydown events are ignored. The WebDriver build
+opens a plain 1200×800 window so screenshots can use a controlled viewport.
+Maximized startup on Windows and F11 still require a native runtime check.
 
 `main.tsx` ports mobile's `BoardScale.kt`: a short side below 960 CSS px stays at scale 1;
 otherwise CSS zoom is `shortSide / 720`. Layout uses `--app-w` / `--app-h` to avoid scaling

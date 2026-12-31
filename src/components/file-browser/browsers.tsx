@@ -1,6 +1,7 @@
 // Ports of mobile components/file-browser/FileBrowser.tsx (local folder) and
 // OnlineFileBrowser.tsx (API v2 /online-video/list).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { ThemedText } from "@/components/ui/ThemedText";
@@ -39,7 +40,7 @@ export function FolderGrid({ items, isRoot, title, subtitle, onFolder, onFile, g
   const rows: BrowserItem[][] = [];
   for (let i = 0; i < items.length; i += numColumns) rows.push(items.slice(i, i + numColumns));
   return (
-    <div ref={ref} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
+    <div ref={ref} className="min-h-0 flex-1 overflow-y-auto">
       <div style={{ padding: grid ? 12 : 0, paddingBottom: 16, justifyContent: centered ? "center" : undefined, minHeight: centered ? "100%" : undefined }}>
         {grid && isRoot && <RootGreeting />}
         {grid && <GridSectionHeader title={title} subtitle={subtitle} />}
@@ -79,7 +80,7 @@ export function FileBrowser({ directoryUri, onDirectoryPress, onFilePress, catal
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("videos");
-  const ch = useChNavigation(readDirectory, setError);
+  const ch = useChNavigation(files, readDirectory, setError);
 
   const loadDirectory = useCallback(async (uri: string) => {
     if (!uri) return;
@@ -87,14 +88,13 @@ export function FileBrowser({ directoryUri, onDirectoryPress, onFilePress, catal
       setLoading(true);
       setError(null);
       setFiles(sortEntries(await readDirectory(uri)));
-      ch.reset();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err) || t("loadDirectoryFailed"));
       console.error("Error loading directory:", err);
     } finally {
       setLoading(false);
     }
-  }, [ch.reset, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [t]);
 
   useEffect(() => { void loadDirectory(directoryUri); }, [directoryUri, loadDirectory]);
 
@@ -122,7 +122,7 @@ export function FileBrowser({ directoryUri, onDirectoryPress, onFilePress, catal
   const isRoot = navigationDepth === 0;
 
   const handleDirectoryPress = (dir: FileItem) => {
-    if (hasChFolders && dir.name.toUpperCase().startsWith("CH_")) void ch.props.onChFolderSelect(dir);
+    if (hasChFolders && dir.name.toUpperCase().startsWith("CH_")) ch.props.onChFolderSelect(dir);
     else onDirectoryPress(dir);
   };
 
@@ -148,7 +148,7 @@ export function FileBrowser({ directoryUri, onDirectoryPress, onFilePress, catal
       {files.length === 0 ? (
         <EmptyState heading={t("emptyState.defaultHeading")} subheading={t("emptyState.defaultSubheading")} icon="folder-open" />
       ) : displayFiles.length === 0 ? noMatch : hasFiles ? (
-        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" style={{ paddingBottom: 16 }}>
+        <div className="min-h-0 flex-1 overflow-y-auto" style={{ paddingBottom: 16 }}>
           {displayFiles.map((f) => (
             <FileListItem key={f.uri} item={f} isFile={!f.isDirectory} onPress={() => (f.isDirectory ? handleDirectoryPress(f) : onFilePress(f))} displayName={f.name} />
           ))}
@@ -167,6 +167,8 @@ class DirectoryFetchError extends Error {
   constructor(message: string, public status?: number) { super(message); }
 }
 
+const NO_ITEMS: BrowserItem[] = [];
+
 export function OnlineFileBrowser({ onFilePress, folder = "content", documentArtwork }: {
   onFilePress: OnFilePress; folder?: string;
   /**
@@ -179,13 +181,15 @@ export function OnlineFileBrowser({ onFilePress, folder = "content", documentArt
   const theme = useAppTheme();
   const { t } = useTranslation("fileBrowser");
   const handleResetError = useDeviceResetGuard();
-  const [files, setFiles] = useState<BrowserItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  const [currentPath, setCurrentPath] = useState("");
-  const [navigationStack, setNavigationStack] = useState<string[]>([]);
-  const navigating = useRef(false);
+  // The open folder is in the URL, so Back goes up a folder and the tab reopens where it was left.
+  const [params, setParams] = useSearchParams();
+  const currentPath = params.get("path") ?? "";
+  const openPath = (path: string) => setParams(path ? { path } : {});
+  const [result, setResult] = useState<{ path: string; files: BrowserItem[]; error?: string; notFound?: boolean } | null>(null);
+  const loading = result?.path !== currentPath;
+  const { files = NO_ITEMS, error, notFound } = result ?? {};
+  const latestPath = useRef(currentPath);
+  latestPath.current = currentPath;
 
   const fetchDirectory = useCallback(async (path: string): Promise<BrowserItem[]> => {
     const result = await onlineVideoService.listDirectory(path, folder);
@@ -199,52 +203,33 @@ export function OnlineFileBrowser({ onFilePress, folder = "content", documentArt
     });
   }, [folder, handleResetError, t]);
 
-  const ch = useChNavigation(fetchDirectory, (m) => logger.error("OnlineFileBrowser: failed to load", { folder, message: m }));
+  const ch = useChNavigation(loading ? NO_ITEMS : files, fetchDirectory, (m) => logger.error("OnlineFileBrowser: failed to load", { folder, message: m }));
 
   const loadDirectory = useCallback(async (path: string) => {
+    setResult(null);
+    let next: NonNullable<typeof result>;
     try {
-      setLoading(true); setError(null); setNotFound(false);
-      setFiles(sortEntries(await fetchDirectory(path)));
-      ch.reset();
+      next = { path, files: sortEntries(await fetchDirectory(path)) };
     } catch (err) {
       logger.error("OnlineFileBrowser: failed to load directory", { folder, path, message: err instanceof Error ? err.message : String(err) });
-      if (err instanceof DirectoryFetchError && err.status === 404) setNotFound(true);
-      else setError(err instanceof Error ? err.message : t("loadContentFailed"));
-    } finally {
-      setLoading(false);
+      next = err instanceof DirectoryFetchError && err.status === 404 ? { path, files: [], notFound: true }
+        : { path, files: [], error: err instanceof Error ? err.message : t("loadContentFailed") };
     }
-  }, [fetchDirectory, folder, t, ch.reset]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (latestPath.current === path) setResult(next);
+  }, [fetchDirectory, folder, t]);
 
-  useEffect(() => { void loadDirectory(""); }, [loadDirectory]);
+  useEffect(() => { void loadDirectory(currentPath); }, [loadDirectory, currentPath]);
 
-  const handleFolderPress = (f: FileItem) => {
-    if (navigating.current || f.uri === currentPath) return;
-    navigating.current = true;
-    setNavigationStack((prev) => [...prev, currentPath]);
-    setCurrentPath(f.uri);
-    void loadDirectory(f.uri).finally(() => { navigating.current = false; });
-  };
-  const handleBack = () => {
-    if (navigationStack.length === 0) return;
-    const prev = navigationStack[navigationStack.length - 1];
-    setNavigationStack((s) => s.slice(0, -1));
-    setCurrentPath(prev);
-    void loadDirectory(prev);
-  };
-
-  const trail = [...navigationStack, currentPath];
+  // "A/B/C" → ["", "A", "A/B", "A/B/C"]
+  const parts = currentPath.split("/").filter(Boolean);
+  const trail = ["", ...parts.map((_, i) => parts.slice(0, i + 1).join("/"))];
+  const isRoot = trail.length === 1;
+  const handleBack = isRoot ? undefined : () => openPath(trail[trail.length - 2]);
   const homeLabel = t("common:nav.home");
   const stack = trail.map((p, i) => ({ uri: p || "root", name: i === 0 ? homeLabel : p.split("/").filter(Boolean).pop() || homeLabel }));
-  const crumbPress = (index: number) => {
-    if (index >= trail.length - 1) return;
-    setNavigationStack(trail.slice(0, index));
-    setCurrentPath(trail[index]);
-    void loadDirectory(trail[index]);
-  };
-  const bar = <BreadcrumbBar stack={stack} onPress={crumbPress} onBack={navigationStack.length > 0 ? handleBack : undefined} />;
+  const bar = <BreadcrumbBar stack={stack} onPress={(index) => { if (index < trail.length - 1) openPath(trail[index]); }} onBack={handleBack} />;
 
   const chFolders = useMemo(() => sortChFolders(files), [files]);
-  const isRoot = navigationStack.length === 0;
   const hasFiles = files.some((f) => !f.isDirectory);
   // Folders-only levels, or any level when files get artwork tiles, use the grid.
   const gridMode = !hasFiles || !!documentArtwork;
@@ -261,9 +246,9 @@ export function OnlineFileBrowser({ onFilePress, folder = "content", documentArt
   ) : files.length === 0 ? (
     <EmptyState heading={t("emptyState.noContentAvailable")} subheading={t("emptyState.noOnlineContentFound")} icon="cloud-off" />
   ) : chFolders.length > 0 ? (
-    <SequentialChNavigation {...ch.props} chFolders={chFolders} onFilePress={onFilePress} onExitNavigation={navigationStack.length > 0 ? handleBack : undefined} theme={theme} />
+    <SequentialChNavigation {...ch.props} chFolders={chFolders} onFilePress={onFilePress} onExitNavigation={handleBack} theme={theme} />
   ) : (
-    <FolderGrid items={files} isRoot={isRoot} onFolder={handleFolderPress} onFile={onFilePress} grid={gridMode} documentArtwork={documentArtwork}
+    <FolderGrid items={files} isRoot={isRoot} onFolder={(f) => openPath(f.uri)} onFile={onFilePress} grid={gridMode} documentArtwork={documentArtwork}
       title={isRoot ? t("chooseBoardTitle") : t("browseFolder", { name: stack[stack.length - 1]?.name ?? t("folders") })}
       subtitle={isRoot ? t("chooseBoardSubtitle") : onlyDocuments ? t("tapDocumentToOpen") : t("tapFolderToContinue")} />
   );

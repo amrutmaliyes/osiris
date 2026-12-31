@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 
 const config = {
   app: {
-    // Windowed, so the parity spec can size the viewport (the app ships fullscreen).
+    // Windowed, so the parity spec can size the viewport (the app ships maximized).
     windows: [{ title: "PowerBrave", fullscreen: false, width: 1200, height: 800, minWidth: 800, minHeight: 400 }],
     security: {
       capabilities: ["default", "e2e"],

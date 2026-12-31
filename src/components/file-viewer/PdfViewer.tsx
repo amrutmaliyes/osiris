@@ -22,12 +22,14 @@ const MAX_CANVAS_PIXELS = 16_000_000;
 
 type Props = { uri: string; userId?: number | null; contentUri?: string; contentName?: string; onClose: () => void;
   /** The book opened and its pages are on screen. */
-  onShown?: () => void };
+  onShown?: () => void;
+  /** Page to open at. */
+  startAt?: number };
 
-export default function PdfViewer({ uri, userId, contentUri, contentName, onShown, onClose }: Props) {
+export default function PdfViewer({ uri, userId, contentUri, contentName, onShown, onClose, startAt = 1 }: Props) {
   const { t } = useTranslation("fileViewer");
   const [doc, setDoc] = useState<pdfjs.PDFDocumentProxy | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(Math.max(1, Math.floor(startAt)));
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -57,7 +59,7 @@ export default function PdfViewer({ uri, userId, contentUri, contentName, onShow
   useEffect(() => {
     let cancelled = false;
     const task = pdfjs.getDocument(uri);
-    task.promise.then((d) => { if (!cancelled) setDoc(d); }).catch((err) => {
+    task.promise.then((d) => { if (!cancelled) { setPage((p) => Math.min(p, d.numPages)); setDoc(d); } }).catch((err) => {
       console.error("PDF Error:", err);
       if (!cancelled) { setError(t("pdf.couldNotLoad")); setIsLoading(false); }
     });

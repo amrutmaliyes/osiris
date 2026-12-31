@@ -45,6 +45,7 @@ export function usePaperScope(catalog: AssignmentCatalog) {
     selectSyllabus: changeScope(setSyllabusId),
     selectClass: changeScope(setClassId),
     selectSubject: changeScope(setSubjectId),
+    edited: syllabusId !== null || classId !== null || subjectId !== null || chapterIds.length > 0,
     scopedChapters, hasFullScope, paperChapterIds, counted, choices, labelFor,
   };
 }

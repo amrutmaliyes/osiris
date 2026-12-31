@@ -61,13 +61,15 @@ type Props = {
   videoResizeMode?: "fit" | "fill";
   /** Pauses a video opened in this viewer (one-way: resuming is left to the user). */
   paused?: boolean;
+  /** Where to continue: seconds into a video, or a page of a PDF. */
+  startAt?: number;
 };
 
 /** PDFs from these categories get the quick-access button; picks open beside them (60/40) instead of on top. */
 const SPLIT_PARENTS = ["lessonplan", "textbooks"];
 
 export default function FileViewer({
-  visible, fileUri, fileName, userId, mimeType, onClose, chapterCategories, resolveChapterFile, embedded, videoResizeMode, paused = false,
+  visible, fileUri, fileName, userId, mimeType, onClose, chapterCategories, resolveChapterFile, embedded, videoResizeMode, paused = false, startAt,
 }: Props) {
   const { t } = useTranslation("fileViewer");
   const [isLoading, setIsLoading] = useState(false);
@@ -154,13 +156,13 @@ export default function FileViewer({
   let body: React.ReactNode = null;
   if (isVideo) {
     body = (
-      <VideoPlayer source={fileUri} {...common} onPlayed={onPlayed} paused={paused || quickMode !== null} resizeMode={videoResizeMode}>
+      <VideoPlayer source={fileUri} startAt={startAt} {...common} onPlayed={onPlayed} paused={paused || quickMode !== null} resizeMode={videoResizeMode}>
         {quickAccess([contentName], (f) => setChapterFile(resolveChapterFile!(f)))}
       </VideoPlayer>
     );
   } else if (resolvedMime === "application/xml") body = xmlContent !== null ? <QuizViewer xmlContent={xmlContent} {...common} onShown={onShown} /> : null;
   else if (decryptedPath && resolvedMime === "application/pdf") {
-    const pdf = <PdfViewer uri={convertFileSrc(decryptedPath)} {...common} onShown={onShown} />;
+    const pdf = <PdfViewer uri={convertFileSrc(decryptedPath)} startAt={startAt} {...common} onShown={onShown} />;
     if (!isSplitParent) body = pdf;
     else {
       const sideLabel = { color: "#fff", fontSize: 12, fontWeight: 600 };

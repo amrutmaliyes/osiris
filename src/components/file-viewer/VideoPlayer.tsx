@@ -21,6 +21,8 @@ type Props = {
   source: string; userId?: number | null; contentUri?: string; contentName?: string; onClose?: () => void;
   /** Seconds of playback since the last call. */
   onPlayed?: (seconds: number) => void;
+  /** Seconds to start at, unless this session already left the video somewhere. */
+  startAt?: number;
   /** Pauses playback when it turns true (one-way: resuming is left to the user). */
   paused?: boolean;
   resizeMode?: "fit" | "fill" | "zoom";
@@ -28,7 +30,7 @@ type Props = {
   children?: React.ReactNode;
 };
 
-export default function VideoPlayer({ source, userId, contentUri, contentName, onClose, onPlayed, paused = false, resizeMode = "zoom", children }: Props) {
+export default function VideoPlayer({ source, userId, contentUri, contentName, onClose, onPlayed, startAt, paused = false, resizeMode = "zoom", children }: Props) {
   const { t } = useTranslation("fileViewer");
   const [error, setError] = useState<string | null>(null);
   const [isBuffering, setIsBuffering] = useState(true);
@@ -110,6 +112,24 @@ export default function VideoPlayer({ source, userId, contentUri, contentName, o
   }, []);
   useEffect(() => () => clearTimeout(idleTimer.current), []);
 
+  // Space plays and pauses wherever the focus is, except on a control reached with the keyboard,
+  // which Space presses as usual. Only the player on top listens (one can be open over another).
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const v = video.current, target = e.target as HTMLElement;
+      if (e.key !== " " || e.repeat || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || !v || paused) return;
+      const top = [...document.querySelectorAll("[role=dialog]:not([inert]),[role=alertdialog]")].pop();
+      if (!top?.contains(root.current)) return;
+      if (target.closest("input:not([type=range]),textarea,select,[role=menu]") || target.closest("button,a")?.matches(":focus-visible")) return;
+      e.preventDefault();
+      if (v.paused) void v.play(); else v.pause();
+      wake();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paused, wake]);
+
   const retryButton = { background: "#007AFF", padding: "10px 20px", borderRadius: 5 };
   if (error) {
     return (
@@ -125,11 +145,11 @@ export default function VideoPlayer({ source, userId, contentUri, contentName, o
   }
 
   return (
-    <div className="h-full" style={{ background: "#000" }} onPointerMove={wake} onPointerDown={wake} onKeyDown={wake}>
+    <div ref={root} tabIndex={-1} data-autofocus className="h-full outline-none" style={{ background: "#000" }} onPointerMove={wake} onPointerDown={wake} onKeyDown={wake}>
       <video ref={video} key={`${src}-${attempt}`} src={src} autoPlay onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause(); }} className="h-full w-full" style={{ objectFit: { fit: "contain", fill: "fill", zoom: "cover" }[resizeMode] as "cover", background: "#000" }}
         // Mobile's onReady (every READY, including after a stall): checkpoint 1%.
         onCanPlay={() => { if (isBuffering) { setIsBuffering(false); track({ eventType: "checkpoint", progressPercent: 1 }); } }}
-        onLoadedMetadata={(e) => { const at = resumePositions.get(source); if (at) e.currentTarget.currentTime = at; }}
+        onLoadedMetadata={(e) => { const at = resumePositions.get(source) ?? startAt; if (at) e.currentTarget.currentTime = at; }}
         onWaiting={() => setIsBuffering(true)} onPlaying={() => { setIsBuffering(false); wake(); }} onPause={() => { report(); setIdle(false); }} onTimeUpdate={onTimeUpdate} onSeeking={report}
         onEnded={() => { report(); resumePositions.delete(source); setIsBuffering(false); }}
         onError={onVideoError} />

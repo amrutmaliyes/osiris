@@ -22,6 +22,7 @@ class Element {
   }
   contains(node) { return node === this || this.children.some((child) => child.contains(node)); }
   querySelectorAll() { return this.children.flatMap((child) => [child, ...child.querySelectorAll()]); }
+  querySelector() { return null; } // Only asked for [data-autofocus], which nothing here has.
   getClientRects() { return [{}]; }
   getBoundingClientRect() { return { width: this.screenWidth }; }
   closest() { return null; }
