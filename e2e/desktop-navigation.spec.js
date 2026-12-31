@@ -178,6 +178,86 @@ describe('Desktop navigation', () => {
     await browser.waitUntil(async () => !(await inViewer()));
   });
 
+  it('a PDF scrolls through all its pages, and the arrows, keys and Dashboard follow', async () => {
+    await setOnline(true);
+    await js(() => { history.pushState({}, '', '/explore?path=CBSE%20ENGLISH%2FClass%201%2FEnglish'); dispatchEvent(new PopStateEvent('popstate')); });
+    await press('My Family and Me', false); await press('Text Books', false); await press('My Family and Me');
+    // What is on screen: the footer's page, and whether that page's canvas has ink on it.
+    const pdf = () => js(() => {
+      const d = document.querySelector('[role=dialog]:not([aria-label="Navigation menu"])');
+      const [, page, total] = d?.innerText.match(/Page (\d+) of (\d+)/) ?? [];
+      if (!page) return null;
+      const c = d.querySelector(`canvas[aria-label="Page ${page} of ${total}"]`);
+      let ink = false;
+      if (c?.dataset.drawn) { const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < px.length && !ink; i += 4) ink = px[i + 3] > 0 && px[i] + px[i + 1] + px[i + 2] < 600; }
+      return { page: +page, total: +total, ink, drawn: d.querySelectorAll('canvas[data-drawn]').length };
+    });
+    const pageIs = async (n) => {
+      await browser.waitUntil(async () => { const p = await pdf(); return p?.page === n && p.ink; }, { timeout: 20000, interval: 200, timeoutMsg: `page ${n} must be drawn` })
+        .catch(async (e) => { throw new Error(`${e.message}, got ${JSON.stringify(await pdf())}`); });
+    };
+    // Swiping: moves the page area by a part of its height, like a finger or the wheel does.
+    const swipe = (screens) => js((n) => { const b = document.querySelector('canvas[data-drawn]').parentElement.parentElement; b.scrollTop += b.clientHeight * n; }, screens);
+    await pageIs(1);
+    const { total } = await pdf();
+    assert.equal(total, 14);
+    for (let i = 0; i < 40 && (await pdf()).page === 1; i++) { await swipe(0.5); await browser.pause(60); }
+    await pageIs(2);
+    await press('Next'); await pageIs(3);
+    await press('Previous'); await pageIs(2);
+    await browser.keys('ArrowRight'); await pageIs(3);
+    for (let i = 0; i < 200 && (await pdf()).page < total; i++) { await swipe(0.9); await browser.pause(30); }
+    await pageIs(total);
+    assert.ok((await pdf()).drawn <= 6, 'far pages must be let go');
+    await swipe(-200); await pageIs(1);
+    for (let n = 2; n <= 5; n++) { await press('Next'); await pageIs(n); }
+    await browser.keys(['Control', '=']); await browser.keys(['Control', '=']); await browser.pause(300);
+    await pageIs(5);
+    await browser.pause(2300); // The place is saved once a page has stayed on screen for 2 s.
+    await browser.keys('Escape');
+    await browser.waitUntil(async () => !(await inViewer()));
+    await tab('/Dashboard');
+    // Explore has a button with the same name, so wait until it is gone.
+    await until(() => document.querySelector('#main-content').innerText.includes('Quick Access'), 'the Dashboard must show');
+    await press('My Family and Me', false);
+    await pageIs(5);
+    await browser.keys('Escape');
+    await browser.waitUntil(async () => !(await inViewer()));
+  });
+
+  it('tapping a text box opens the on-screen keyboard; a mouse or real typing does not keep it', async () => {
+    const tap = (selector, pointerType = 'touch') => js((sel, type) => {
+      const el = document.querySelector(sel);
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: type }));
+      el.focus(); el.click();
+    }, selector, pointerType);
+    const keys = '[aria-label="On-screen keyboard"]';
+    const type = (names) => js((k, list) => { for (const n of list) { const b = [...document.querySelectorAll(`${k} button`)].find((x) => x.ariaLabel === n); for (const e of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(e, { bubbles: true, pointerType: 'touch' })); } }, keys, names);
+    // One at a time: React redraws the keys after Shift or ?#&.
+    const typeAll = async (...names) => { for (const n of names) await type([n]); };
+    const state = () => js((k) => {
+      const kb = document.querySelector(k)?.getBoundingClientRect(), f = document.activeElement, r = f.getBoundingClientRect();
+      return { open: !!kb, value: f.value, visible: !kb || (r.top >= 0 && r.bottom <= kb.top + 1) };
+    }, keys);
+    await js(() => { history.pushState({}, '', '/support'); dispatchEvent(new PopStateEvent('popstate')); });
+    await press('Raise ticket', false); // the test account already has a ticket
+    await until(() => !!document.querySelector('#support-description'), 'Support did not open');
+    await tap('#support-description', 'mouse');
+    assert.equal((await state()).open, false, 'a mouse has a real keyboard next to it');
+    await tap('#support-description');
+    await browser.waitUntil(async () => (await state()).open, { timeoutMsg: 'a finger must open the keyboard' });
+    await typeAll('Shift', 'H', 'i', 'Space', '4', '?#&', '#', 'ABC', 'x', 'Backspace', 'Enter', 'k');
+    assert.deepEqual(await state(), { open: true, value: 'Hi 4#\nk', visible: true });
+    await typeAll('Close');
+    await browser.waitUntil(async () => !(await state()).open, { timeoutMsg: 'the hide key must close it' });
+    await tap('#support-description');
+    await browser.waitUntil(async () => (await state()).open, { timeoutMsg: 'tapping again must reopen it' });
+    await typeAll(...Array(7).fill('Backspace'));
+    assert.equal((await state()).value, '');
+    await js(() => document.activeElement.blur());
+    await browser.waitUntil(async () => !(await state()).open, { timeoutMsg: 'leaving the field must close it' });
+  });
+
   it('offline folders step back too', async function () {
     if (!process.env.OFFLINE_SAMPLE) this.skip();
     await setOnline(false);

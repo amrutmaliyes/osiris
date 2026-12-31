@@ -7,6 +7,7 @@ import { AppProvider, useApp } from "@/contexts/AppContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 import { AlertHost } from "@/platform/alert";
+import TouchKeyboard from "@/components/ui/TouchKeyboard";
 import { AppVersionBadge, SplashScreen, TransitionLoader } from "@/components/common/AppChrome";
 import { isAppActivated, openDatabase } from "@/utils/database";
 import { logger } from "@/utils/logger";
@@ -93,6 +94,7 @@ export default function App() {
           <BrowserRouter>
             <AppContent />
           </BrowserRouter>
+          <TouchKeyboard />
         </ThemeProvider>
       </AppProvider>
     </LanguageProvider>

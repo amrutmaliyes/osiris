@@ -76,6 +76,9 @@ Changed for mouse users on 2026-12-31; don't "fix" these back to match the phone
 - Closing a half-written exam paper asks first.
 - The Dashboard has Continue learning (opens the item at its saved position; quizzes restart) and Quick Access.
 - Space plays and pauses a video.
+- `TouchKeyboard.tsx`: the app's own on-screen keyboard when a text box is tapped by finger or pen. Windows hides its
+  keyboard when an OPS module reports a physical one. English letters only.
+- PDFs scroll from page to page like mobile, but freely instead of snapping; only pages near the screen are drawn.
 - The open chapter and category are highlighted.
 - A quiz's Previous and Next sit below the answers. Going back keeps the answers, so a question can't be scored twice.
 
