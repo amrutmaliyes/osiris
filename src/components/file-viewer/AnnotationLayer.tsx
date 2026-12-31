@@ -1,7 +1,7 @@
 // Port of mobile components/file-viewer/AnnotationLayer.tsx: a pen over whatever the viewer shows
 // (PDF, video, image, paper). While on, it takes every click so the content underneath stays put;
 // strokes are screen-space, so they're cleared when the pen closes. (Mobile's TV-remote mode isn't here.)
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { MaterialCommunityIcons } from "@/components/ui/Icon";
@@ -158,10 +158,20 @@ export function AnnotationLayer({ active, onActiveChange, buttonHidden, children
   // page of writing isn't redrawn on every move.
   const done = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  // The stroke on the live canvas and how many of its points are drawn: each frame adds only the new
+  // ones, so a long stroke on a 4K board keeps up with the pen.
+  const inked = useRef<{ stroke: Stroke; count: number } | null>(null);
+  // What the finished canvas already shows: a new stroke is drawn on top, so lifting the pen costs the
+  // same on a full board as on an empty one. Undo, erase and resize redraw it all.
+  const shown = useRef<{ strokes: Stroke[]; box: typeof box | null }>({ strokes: [], box: null });
+  useLayoutEffect(() => {
+    const was = shown.current;
+    shown.current = { strokes, box: active ? box : null };
+    if (was.box !== box) inked.current = null; // resized mid-stroke: start the live canvas over
     if (!active) return;
-    const ctx = prepare(done.current!);
-    strokes.forEach((s) => drawStroke(ctx, s));
+    const added = was.box === box && strokes.length > was.strokes.length && was.strokes.every((s, i) => s === strokes[i]);
+    const ctx = added ? done.current!.getContext("2d")! : prepare(done.current!);
+    strokes.slice(added ? was.strokes.length : 0).forEach((s) => drawStroke(ctx, s));
   }, [active, strokes, box]);
 
   const drawing = useRef<{ id: number; stroke: Stroke | null; last: Point } | null>(null);
@@ -170,10 +180,12 @@ export function AnnotationLayer({ active, onActiveChange, buttonHidden, children
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
       if (!live.current) return;
-      const ctx = prepare(live.current);
-      const d = drawing.current;
+      const d = drawing.current, was = inked.current;
+      const more = !!d?.stroke && was?.stroke === d.stroke;
+      const ctx = more ? live.current.getContext("2d")! : prepare(live.current);
+      inked.current = d?.stroke ? { stroke: d.stroke, count: d.stroke.points.length } : null;
       if (!d) return;
-      if (d.stroke) return drawStroke(ctx, d.stroke);
+      if (d.stroke) return drawStroke(ctx, d.stroke, more ? was!.count : 0);
       // What the eraser will take: a two-tone ring that reads on white pages and dark video alike.
       ctx.beginPath();
       ctx.arc(d.last.x, d.last.y, eraseRadius, 0, Math.PI * 2);
