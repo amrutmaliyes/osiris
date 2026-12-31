@@ -1,0 +1,104 @@
+{
+  "tabs": {
+    "content": "Content",
+    "profile": "Profile",
+    "language": "Language"
+  },
+  "loadingSettings": "Loading settings...",
+  "contentDirectory": {
+    "title": "Content Directory",
+    "noDirectorySelected": "No directory selected",
+    "selectDirectory": "Select Directory",
+    "processing": "Processing...",
+    "change": "Change",
+    "sectionsHint": "Tabs filled from this folder:"
+  },
+  "syncDevice": {
+    "title": "Sync Device",
+    "description": "Refresh your subscription status, device details, and content catalog from the server.",
+    "info": "Run this after your administrator renews your subscription or updates the catalog assigned to your key.",
+    "syncNow": "Sync Now",
+    "syncing": "Syncing...",
+    "successTitle": "Sync Complete",
+    "successMessage": "Device information and catalog have been updated successfully.",
+    "failedTitle": "Sync Failed",
+    "genericError": "An unexpected error occurred.",
+    "noDeviceId": "Device ID not available. Please restart the app.",
+    "noActivationData": "No activation data found. Please re-activate the device.",
+    "noDataReceived": "No data received from server.",
+    "featuresChangedTitle": "Menu Updated",
+    "featuresChangedMessage": "Your available menu options have changed. The app will restart now to apply them.",
+    "applyingChanges": "Applying changes…"
+  },
+  "exportLogs": {
+    "title": "Export Logs",
+    "description": "Share a diagnostic log file (app activity, sync attempts, and API calls) for troubleshooting.",
+    "button": "Share",
+    "failed": "Failed to export logs. Please try again.",
+    "downloadButton": "Download",
+    "downloaded": "Logs saved to the selected folder.",
+    "downloadFailed": "Failed to download logs. Please try again."
+  },
+  "appInfo": {
+    "title": "App Version"
+  },
+  "institutionalDetails": {
+    "title": "Institutional Details",
+    "description": "Update the institution name, head of institution, and contact number shown across the app.",
+    "institutionName": "Institution Name",
+    "institutionNamePlaceholder": "Enter institution name",
+    "headOfInstitution": "Head of Institution",
+    "headOfInstitutionPlaceholder": "Enter head of institution",
+    "contactNo": "Contact No.",
+    "contactNoPlaceholder": "Enter contact number",
+    "saveChanges": "Save Changes",
+    "saving": "Saving...",
+    "savedTitle": "Saved",
+    "savedMessage": "Institutional details updated successfully.",
+    "institutionNameRequired": "Institution name is required.",
+    "noActivationData": "No activation data found. Please re-activate the device.",
+    "saveFailed": "Failed to save institutional details. Please try again.",
+    "logo": "Institution Logo",
+    "uploadLogo": "Upload logo",
+    "changeLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "logoPermissionDenied": "Allow photo access to choose a logo.",
+    "logoSaveFailed": "Could not save the logo. Please try again.",
+    "address": "Address",
+    "addressPlaceholder": "School address (optional)"
+  },
+  "deviceInfo": {
+    "title": "Device Info",
+    "description": "Reference details tied to this device's activation.",
+    "deviceId": "Device ID",
+    "activationKey": "Activation Key",
+    "expires": "Expires"
+  },
+  "languageSection": {
+    "title": "Language",
+    "description": "Choose the language used throughout the app."
+  },
+  "permission": {
+    "requiredTitle": "Permission required",
+    "defaultMessage": "Storage permission is required to select a folder.",
+    "openSettings": "Open Settings"
+  },
+  "pickerUnavailable": {
+    "title": "Folder picker unavailable",
+    "defaultMessage": "This device cannot open the system folder picker. Try on a phone or tablet with file storage support."
+  },
+  "folderPickerError": {
+    "title": "Could not open folder picker",
+    "defaultMessage": "Something went wrong. Please try again."
+  },
+  "directorySaved": {
+    "title": "Success",
+    "message": "Content directory saved successfully"
+  },
+  "directorySaveFailed": "Failed to save directory. Please try again.",
+  "errors": {
+    "productKeyExpired": "Your subscription has expired. Please contact your administrator to renew.",
+    "deviceNotActivated": "Activation key mismatch. Please re-activate the device.",
+    "unauthorized": "Authentication failed. Please contact support."
+  }
+}

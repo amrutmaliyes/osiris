@@ -1,0 +1,31 @@
+{
+  "header": {
+    "welcomeBack": "वापसी पर स्वागत है, {{username}}!",
+    "subtitle": "आज आप क्या देखना चाहेंगे?"
+  },
+  "institutionalDetails": {
+    "title": "संस्थागत विवरण",
+    "institutionName": "संस्थान का नाम",
+    "headOfInstitution": "संस्थान प्रमुख",
+    "deviceId": "डिवाइस आईडी",
+    "activationKey": "सक्रियण कुंजी",
+    "expiration": "समाप्ति",
+    "expired": "समाप्त हो गया",
+    "expiresToday": "आज समाप्त हो रहा है",
+    "expiresInOneDay": "1 दिन में समाप्त हो रहा है",
+    "expiresInDays": "{{count}} दिनों में समाप्त हो रहा है"
+  },
+  "partnerCard": {
+    "title": "हमारे भागीदार",
+    "partnerName": "भागीदार का नाम",
+    "contact": "संपर्क"
+  },
+  "quickAccess": {
+    "title": "त्वरित पहुँच"
+  },
+  "breadcrumb": {
+    "home": "होम",
+    "folder": "फ़ोल्डर"
+  },
+  "defaultUsername": "उपयोगकर्ता"
+}

@@ -1,0 +1,31 @@
+{
+  "header": {
+    "welcomeBack": "తిరిగి స్వాగతం, {{username}}!",
+    "subtitle": "ఈరోజు మీరు ఏమి చూడాలనుకుంటున్నారు?"
+  },
+  "institutionalDetails": {
+    "title": "సంస్థ వివరాలు",
+    "institutionName": "సంస్థ పేరు",
+    "headOfInstitution": "సంస్థ అధిపతి",
+    "deviceId": "పరికర ID",
+    "activationKey": "యాక్టివేషన్ కీ",
+    "expiration": "గడువు",
+    "expired": "గడువు ముగిసింది",
+    "expiresToday": "ఈరోజు గడువు ముగుస్తుంది",
+    "expiresInOneDay": "1 రోజులో గడువు ముగుస్తుంది",
+    "expiresInDays": "{{count}} రోజుల్లో గడువు ముగుస్తుంది"
+  },
+  "partnerCard": {
+    "title": "మా భాగస్వామి",
+    "partnerName": "భాగస్వామి పేరు",
+    "contact": "సంప్రదింపు"
+  },
+  "quickAccess": {
+    "title": "త్వరిత ప్రవేశం"
+  },
+  "breadcrumb": {
+    "home": "హోమ్",
+    "folder": "ఫోల్డర్"
+  },
+  "defaultUsername": "వినియోగదారు"
+}

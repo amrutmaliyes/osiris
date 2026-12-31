@@ -1,79 +1,107 @@
 @import "tailwindcss";
 
-@theme {
-  --color-primary: #c9a24d;
-  --color-primary-light: #dfc27a;
-  --color-secondary: #2d79d5;
-  --color-background: #f2f6ff;
-  --color-surface: #ffffff;
-  --color-text: #0b1f47;
-  --color-text-secondary: #415781;
-  --color-border: #c9d6f0;
-  --color-divider: #d7e0f5;
-  --color-error: #ff3b30;
-  --color-success: #34c759;
-  --color-warning: #ff9500;
-}
+/* Colors are set at runtime from constants/theme.ts by ThemeProvider
+   (--color-primary, --color-text-secondary, …). */
 
-:root {
-  --color-primary: #c9a24d;
-  --color-primary-light: #dfc27a;
-  --color-secondary: #2d79d5;
-  --color-secondary-light: #6eb1ff;
-  --color-background: #f2f6ff;
-  --color-surface: #ffffff;
-  --color-text: #0b1f47;
-  --color-text-secondary: #415781;
-  --color-border: #c9d6f0;
-  --color-divider: #d7e0f5;
-  --color-error: #ff3b30;
-  --color-success: #34c759;
-  --color-warning: #ff9500;
-  --color-info: #3fa3f1;
-  --shadow-md: 0 4px 12px rgba(11, 31, 71, 0.08);
-  --shadow-lg: 0 8px 24px rgba(11, 31, 71, 0.12);
-}
-
-[data-theme="dark"] {
-  --color-primary: #d4b56a;
-  --color-primary-light: #e3ca8e;
-  --color-secondary: #4a99f5;
-  --color-secondary-light: #81c0ff;
-  --color-background: #071a3a;
-  --color-surface: #0d2b59;
-  --color-text: #eaf2ff;
-  --color-text-secondary: #afc1e8;
-  --color-border: #23457d;
-  --color-divider: #1b3a6b;
-  --color-error: #ff453a;
-  --color-success: #30d158;
-  --color-warning: #ff9f0a;
-  --color-info: #58b8ff;
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
+/* Android's system fonts, bundled so text renders exactly as on mobile. Roboto's ascent and descent are
+   edited (1.0835em, .293em) so a browser's rounding gives Android's: its top and bottom (1.056em, .271em), rounded up. */
+@font-face { font-family: "Roboto"; src: url("./assets/fonts/Roboto-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Roboto"; src: url("./assets/fonts/Roboto-Medium.ttf"); font-weight: 500 600; }
+@font-face { font-family: "Roboto"; src: url("./assets/fonts/Roboto-Bold.ttf"); font-weight: 700 900; }
+@font-face { font-family: "Noto Sans Kannada UI"; src: url("./assets/fonts/NotoSansKannadaUI-Regular.ttf"); font-weight: 400 500; }
+@font-face { font-family: "Noto Sans Kannada UI"; src: url("./assets/fonts/NotoSansKannadaUI-Bold.ttf"); font-weight: 600 900; }
+@font-face { font-family: "Droid Sans Mono"; src: url("./assets/fonts/DroidSansMono.ttf"); }
 
 * {
   box-sizing: border-box;
+  line-height: var(--text-height);
+}
+
+/* The window size in layout px. main.tsx overrides these when the board scale (CSS zoom) is on,
+   because zoom scales vw/vh too. Use these instead of viewport units. */
+:root {
+  /* Android's text height without a lineHeight: Roboto's top and bottom, each rounded up. */
+  --text-height: calc(round(up, 1.056em, 1px) + round(up, 0.271em, 1px));
+  --app-w: 100vw;
+  --app-h: 100vh;
+  --app-max: max(var(--app-w), var(--app-h));
 }
 
 html,
 body,
 #root {
   min-height: 100%;
+  margin: 0;
 }
 
 body {
-  margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
-  background-color: var(--color-background);
-  color: var(--color-text);
+  /* Mobile renders Android's system sans (Roboto). */
+  font-family: Roboto, "Noto Sans Kannada UI", system-ui, sans-serif;
+  font-size: 14px; /* RN <Text> default */
   -webkit-font-smoothing: antialiased;
+  background: var(--color-background, #071a3a);
+  color: var(--color-text, #eaf2ff);
 }
+
+button {
+  font: inherit;
+  line-height: var(--text-height);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Form fields turn their own border gold instead, as on mobile; the page itself only takes focus from code. */
+:is(input, textarea).outline-none:focus-visible, #main-content:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* React Native View semantics for every div (as react-native-web does):
+   flex column, relatively positioned, no shrink — so margins never collapse
+   and ported layouts measure exactly like mobile. Utilities still override. */
+@layer base {
+  div, section, header, nav, main, aside, form, article, footer {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  /* RN touchables are Views: they never shrink either. */
+  button {
+    flex-shrink: 0;
+    /* Like a View: positioned, so absolute backdrops earlier in the DOM don't paint over its fill. */
+    position: relative;
+  }
+}
+
+/* The pen's thickness slider, drawn like mobile's: a thin gold-filled track with a gold thumb. */
+.pen-range { appearance: none; height: 32px; margin: 0 8px; background: transparent; cursor: pointer; }
+.pen-range::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, #c9a24d var(--fill), rgba(230, 236, 250, 0.3) var(--fill)); }
+.pen-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 7px; background: #c9a24d; }
+
+/* The video's seek line and volume: a 2px line with a 10px white dot, like ExoPlayer's. */
+.video-range { appearance: none; height: 20px; margin: 0; background: transparent; cursor: pointer; }
+.video-range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.8) var(--fill), rgba(255, 255, 255, 0.8) var(--loaded, var(--fill)), rgba(255, 255, 255, 0.2) var(--loaded, var(--fill))); }
+.video-range::-webkit-slider-thumb { appearance: none; width: 10px; height: 10px; margin-top: -4px; border-radius: 5px; background: #fff; }

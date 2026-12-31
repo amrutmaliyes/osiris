@@ -1,0 +1,18 @@
+{
+  "title": "Privacy Policy",
+  "sections": {
+    "informationWeCollect": {
+      "heading": "1. Information We Collect",
+      "body": "We collect information that you provide directly to us, such as when you create an account, subscribe to our services, or contact us for support."
+    },
+    "howWeUseInformation": {
+      "heading": "2. How We Use Your Information",
+      "body": "We use the information we collect to provide, maintain, and improve our services, process transactions, and communicate with you."
+    },
+    "informationSharing": {
+      "heading": "3. Information Sharing",
+      "body": "We do not share your personal information with third parties except as described in this policy."
+    }
+  },
+  "lastUpdated": "Last updated: {{year}}"
+}

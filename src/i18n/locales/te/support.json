@@ -1,0 +1,65 @@
+{
+  "yourActivationPartner": "మీ యాక్టివేషన్ భాగస్వామి",
+  "gst": "GST: {{value}}",
+  "cin": "CIN: {{value}}",
+  "fields": {
+    "yourName": "మీ పేరు",
+    "yourNamePlaceholder": "మీ పేరు నమోదు చేయండి",
+    "emailAddress": "ఇమెయిల్ చిరునామా",
+    "emailPlaceholder": "మీ ఇమెయిల్ నమోదు చేయండి",
+    "subject": "విషయం",
+    "subjectPlaceholder": "మీ సమస్యను క్లుప్తంగా వివరించండి",
+    "description": "వివరణ",
+    "descriptionPlaceholder": "మీరు ఎదుర్కొంటున్న సమస్య గురించి మరింత చెప్పండి"
+  },
+  "attachments": {
+    "label": "స్క్రీన్‌షాట్‌లు",
+    "hint": "మీ గ్యాలరీ నుండి ఫోటోలను జోడించండి. మీరు చిత్రాలను జోడిస్తే, దిగువ వివరణ చిన్నదిగా ఉండవచ్చు.",
+    "choosePhotos": "ఫోటోలను ఎంచుకోండి",
+    "removeImage": "చిత్రాన్ని తొలగించండి"
+  },
+  "submit": "సహాయ టికెట్ నమోదు చేయండి",
+  "validation": {
+    "nameRequired": "పేరు తప్పనిసరి",
+    "emailRequired": "ఇమెయిల్ తప్పనిసరి",
+    "emailInvalid": "చెల్లుబాటు అయ్యే ఇమెయిల్ చిరునామాను నమోదు చేయండి",
+    "subjectRequired": "విషయం తప్పనిసరి",
+    "descriptionRequired": "వివరణ తప్పనిసరి",
+    "descriptionTooShort": "వివరణ కనీసం 10 అక్షరాలు ఉండాలి"
+  },
+  "alerts": {
+    "permissionNeededTitle": "అనుమతి అవసరం",
+    "permissionNeededMessage": "చిత్రాలను జోడించడానికి ఫోటో లైబ్రరీ ప్రవేశం అవసరం.",
+    "limitReachedTitle": "పరిమితి చేరుకుంది",
+    "limitReachedMessage": "మీరు గరిష్టంగా {{max}} చిత్రాలను జోడించవచ్చు.",
+    "photosErrorTitle": "ఫోటోలను తెరవలేకపోయాము",
+    "photosErrorMessage": "మీ ఫోటో లైబ్రరీని తెరవడంలో ఏదో తప్పు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.",
+    "validationErrorTitle": "ధృవీకరణ లోపం",
+    "validationErrorMessage": "దయచేసి హైలైట్ చేసిన ఫీల్డ్‌లను సరిచేయండి.",
+    "ticketRaisedTitle": "టికెట్ నమోదైంది",
+    "ticketRaisedMessage": "మీ సహాయ టికెట్ విజయవంతంగా సృష్టించబడింది.\nరిఫరెన్స్: {{reference}}\n\nమా బృందం త్వరలో మిమ్మల్ని సంప్రదిస్తుంది.",
+    "sendFailedTitle": "మీ టికెట్‌ను పంపలేకపోయాము",
+    "sendFailedMessage": "దయచేసి మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి. మీ వివరాలు ఇక్కడే ఉన్నాయి."
+  },
+  "myTickets": {
+    "title": "నా టికెట్లు",
+    "status": {
+      "open": "తెరిచి ఉంది",
+      "in_progress": "ప్రగతిలో ఉంది",
+      "resolved": "పరిష్కరించబడింది"
+    },
+    "raisedOn": "{{date}} న నమోదు చేశారు",
+    "updated": "నవీకరించబడింది",
+    "loadFailed": "మీ టికెట్లను లోడ్ చేయలేకపోయాము.",
+    "retry": "మళ్లీ ప్రయత్నించండి",
+    "updatesA11y_one": "{{count}} టికెట్ నవీకరణ",
+    "updatesA11y_other": "{{count}} టికెట్ నవీకరణలు"
+  },
+  "newTicket": {
+    "raise": "టికెట్ నమోదు చేయండి",
+    "title": "కొత్త టికెట్",
+    "cancel": "రద్దు చేయండి",
+    "firstTitle": "టికెట్ నమోదు చేయండి",
+    "firstSubtitle": "ఏమి తప్పు జరిగిందో చెప్పండి, సహాయ బృందం దాన్ని పరిశీలిస్తుంది."
+  }
+}

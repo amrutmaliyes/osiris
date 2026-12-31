@@ -1,0 +1,147 @@
+{
+  "contentTypeLabels": {
+    "video": "Video",
+    "pdf": "Books",
+    "quiz": "Quizzes",
+    "image": "Images",
+    "other": "Other",
+    "paper": "Papers"
+  },
+  "eventTypeLabels": {
+    "opened": "Opened",
+    "checkpoint": "Continued",
+    "completed": "Completed",
+    "closed": "Closed",
+    "quiz_answer": "Answered",
+    "quiz_completed": "Quiz done",
+    "error": "Playback issue"
+  },
+  "errors": {
+    "noUser": "No logged-in user found. Please login again.",
+    "unableToLoad": "Unable to load progress."
+  },
+  "loadingInsights": "Loading your learning insights...",
+  "hero": {
+    "title": "Your Learning Progress",
+    "last7Days": "Last 7 days overview",
+    "classOverview": "{{className}} overview",
+    "minutes": "Minutes",
+    "completed": "Completed",
+    "exportAccessibilityLabel": "Progress report options"
+  },
+  "folderFilter": {
+    "title": "Folder filter",
+    "hint": "Swipe sideways or use the arrows when there are many folders.",
+    "all": "All",
+    "scrollLeft": "Scroll folders left",
+    "scrollRight": "Scroll folders right"
+  },
+  "continueLearning": {
+    "title": "Continue learning",
+    "empty": "Start watching or reading content to see progress here.",
+    "percentComplete": "{{percent}}% complete",
+    "completedSuffix": " - Completed"
+  },
+  "byContentType": {
+    "title": "By content type",
+    "empty": "No content engagement yet.",
+    "done": "{{completed}}/{{total}} done",
+    "description": "Your progress by kind of material: videos, books (PDFs), quizzes and images."
+  },
+  "byFolder": {
+    "title": "By board / class folder",
+    "empty": "No activity grouped by library folder yet.",
+    "done": "{{completed}}/{{total}} done",
+    "minSpent": "{{minutes}} min spent - {{percent}}% avg progress",
+    "lastActivity": "Last activity: {{date}}",
+    "notAvailable": "N/A",
+    "description": "Your progress grouped by the first folder each item sits in, usually the board or class. Minutes are the time those items were open."
+  },
+  "recentActivity": {
+    "title": "Recent activity",
+    "empty": "Your latest learning actions will appear here.",
+    "description": "The latest thing done with each item.",
+    "percentDone": "{{percent}}% done"
+  },
+  "export": {
+    "shareDialogTitle": "Share Progress Report",
+    "completeTitle": "Export Complete",
+    "savedTo": "Saved to {{uri}}",
+    "failedTitle": "Export Failed",
+    "failedMessage": "Could not generate the PDF report. Please try again.",
+    "menuTitle": "Progress report (PDF)",
+    "share": "Share",
+    "download": "Download",
+    "print": "Print",
+    "downloaded": "Report saved to the selected folder."
+  },
+  "report": {
+    "title": "Learning Progress Report",
+    "defaultStudentName": "Student",
+    "minutes": "Minutes",
+    "completed": "Completed",
+    "sessions7d": "Sessions (7d)",
+    "dayStreak": "Day Streak",
+    "continueLearningTitle": "Continue Learning",
+    "columnContent": "Content",
+    "columnType": "Type",
+    "columnProgress": "Progress",
+    "columnCompleted": "Completed",
+    "noEngagement": "No content engagement yet.",
+    "byContentTypeTitle": "By Content Type",
+    "columnDone": "Done",
+    "columnAvgProgress": "Avg. Progress",
+    "byFolderTitle": "By Top-Level Folder",
+    "columnFolder": "Folder",
+    "columnTimeSpent": "Time Spent",
+    "columnLastActivity": "Last Activity",
+    "noFolderActivity": "No activity grouped by library folder yet.",
+    "recentActivityTitle": "Recent Activity",
+    "columnAction": "Action",
+    "columnDate": "Date",
+    "noRecentActivity": "No recent activity.",
+    "yes": "Yes",
+    "no": "No",
+    "notAvailable": "N/A",
+    "generated": "Generated",
+    "school": "School",
+    "address": "Address",
+    "contactNumber": "Contact number",
+    "deviceId": "Device ID"
+  },
+  "sync": {
+    "title": "Send reports",
+    "hint": "Everything you do is saved on this device. Connect to the internet and press Sync to send it to your school's reports.",
+    "waiting": "{{count}} activities waiting to be sent",
+    "allSent": "Everything has been sent",
+    "lastSynced": "Last synced {{time}}",
+    "neverSynced": "Not synced yet",
+    "button": "Sync",
+    "syncing": "Syncing…",
+    "doneTitle": "Synced",
+    "doneMessage": "Your activity has been sent.",
+    "offlineTitle": "No internet",
+    "offlineMessage": "Connect to the internet, then press Sync. Until then everything stays saved on this device.",
+    "failedTitle": "Sync failed",
+    "failedMessage": "Nothing is lost: what wasn't sent is still saved on this device. Please try again.",
+    "notActivated": "This device is not activated.",
+    "keepOpen": "Please keep the app open and don't use it until this is finished.",
+    "inBackground": "This is taking a while, so it continues in the background. You can use the app, but keep it open. If it is closed, press Sync again and it continues from where it stopped."
+  },
+  "people": {
+    "nobody": "Nobody is signed in",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "title": "Who is using this device?",
+    "hint": "Enter the ID and PIN your school gave you. Your lessons are then saved under your name until you sign out or the day ends.",
+    "id": "ID",
+    "pin": "PIN",
+    "cancel": "Cancel",
+    "problem": {
+      "wrong": "Wrong ID or PIN.",
+      "locked": "Too many wrong PINs. Try again in 15 minutes.",
+      "needs-internet": "Connect to the internet the first time you sign in on this device.",
+      "failed": "Couldn't sign in. Please try again."
+    }
+  }
+}

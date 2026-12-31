@@ -1,0 +1,65 @@
+{
+  "yourActivationPartner": "आपका सक्रियण भागीदार",
+  "gst": "जीएसटी: {{value}}",
+  "cin": "सीआईएन: {{value}}",
+  "fields": {
+    "yourName": "आपका नाम",
+    "yourNamePlaceholder": "अपना नाम दर्ज करें",
+    "emailAddress": "ईमेल पता",
+    "emailPlaceholder": "अपना ईमेल दर्ज करें",
+    "subject": "विषय",
+    "subjectPlaceholder": "अपनी समस्या का संक्षेप में वर्णन करें",
+    "description": "विवरण",
+    "descriptionPlaceholder": "आपको जिस समस्या का सामना करना पड़ रहा है, उसके बारे में हमें और बताएं"
+  },
+  "attachments": {
+    "label": "स्क्रीनशॉट",
+    "hint": "अपनी लाइब्रेरी से फ़ोटो जोड़ें। यदि आप छवियां संलग्न करते हैं, तो नीचे दिया गया विवरण छोटा हो सकता है।",
+    "choosePhotos": "फ़ोटो चुनें",
+    "removeImage": "छवि हटाएं"
+  },
+  "submit": "सहायता टिकट दर्ज करें",
+  "validation": {
+    "nameRequired": "नाम आवश्यक है",
+    "emailRequired": "ईमेल आवश्यक है",
+    "emailInvalid": "एक मान्य ईमेल पता दर्ज करें",
+    "subjectRequired": "विषय आवश्यक है",
+    "descriptionRequired": "विवरण आवश्यक है",
+    "descriptionTooShort": "विवरण कम से कम 10 अक्षरों का होना चाहिए"
+  },
+  "alerts": {
+    "permissionNeededTitle": "अनुमति आवश्यक है",
+    "permissionNeededMessage": "छवियां संलग्न करने के लिए फ़ोटो लाइब्रेरी की पहुंच आवश्यक है।",
+    "limitReachedTitle": "सीमा पूरी हो गई",
+    "limitReachedMessage": "आप अधिकतम {{max}} छवियां संलग्न कर सकते हैं।",
+    "photosErrorTitle": "फ़ोटो नहीं खोले जा सके",
+    "photosErrorMessage": "आपकी फ़ोटो लाइब्रेरी खोलने में कुछ गलत हो गया। कृपया पुनः प्रयास करें।",
+    "validationErrorTitle": "सत्यापन त्रुटि",
+    "validationErrorMessage": "कृपया हाइलाइट किए गए फ़ील्ड ठीक करें।",
+    "ticketRaisedTitle": "टिकट दर्ज किया गया",
+    "ticketRaisedMessage": "आपका सहायता टिकट सफलतापूर्वक बनाया गया है।\nसंदर्भ: {{reference}}\n\nहमारी टीम जल्द ही आपसे संपर्क करेगी।",
+    "sendFailedTitle": "आपका टिकट नहीं भेजा जा सका",
+    "sendFailedMessage": "कृपया अपना इंटरनेट कनेक्शन जाँचें और फिर से प्रयास करें। आपकी जानकारी यहीं सुरक्षित है।"
+  },
+  "myTickets": {
+    "title": "मेरे टिकट",
+    "status": {
+      "open": "खुला",
+      "in_progress": "प्रगति में",
+      "resolved": "हल हो गया"
+    },
+    "raisedOn": "{{date}} को दर्ज किया",
+    "updated": "अपडेट हुआ",
+    "loadFailed": "आपके टिकट लोड नहीं हो सके।",
+    "retry": "पुनः प्रयास करें",
+    "updatesA11y_one": "{{count}} टिकट अपडेट",
+    "updatesA11y_other": "{{count}} टिकट अपडेट"
+  },
+  "newTicket": {
+    "raise": "टिकट दर्ज करें",
+    "title": "नया टिकट",
+    "cancel": "रद्द करें",
+    "firstTitle": "टिकट दर्ज करें",
+    "firstSubtitle": "बताइए क्या समस्या है, सहायता टीम इसे देखेगी।"
+  }
+}

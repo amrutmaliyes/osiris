@@ -1,0 +1,31 @@
+{
+  "appName": "PowerBrave E-Learning",
+  "loading": "लोड होत आहे...",
+  "online": "ऑनलाइन",
+  "offline": "ऑफलाइन",
+  "save": "जतन करा",
+  "cancel": "रद्द करा",
+  "done": "पूर्ण",
+  "ok": "ठीक आहे",
+  "close": "बंद करा",
+  "error": "त्रुटी",
+  "success": "यशस्वी",
+  "retry": "पुन्हा प्रयत्न करा",
+  "back": "मागे",
+  "next": "पुढे",
+  "language": "भाषा",
+  "languageName": "मराठी",
+  "languages": {
+    "en": "English",
+    "hi": "हिन्दी",
+    "kn": "ಕನ್ನಡ",
+    "mr": "मराठी",
+    "te": "తెలుగు",
+    "ta": "தமிழ்"
+  },
+  "nav": {
+    "auth": "प्रमाणीकरण",
+    "home": "मुख्यपृष्ठ"
+  },
+  "logout": "लॉग आउट"
+}

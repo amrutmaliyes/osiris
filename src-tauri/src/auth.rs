@@ -2,9 +2,9 @@
 
 use crate::db::get_db_path; // Import db module and necessary functions
 use chrono::{NaiveDateTime, Utc, DateTime}; // Add chrono to Cargo.toml for date handling
-use rusqlite::{Connection, Result};
+use rusqlite::{Connection, OptionalExtension, Result};
 use serde::{Deserialize, Serialize}; // Assuming get_db_path is public in db.rs
-use std::collections::HashMap;
+use serde::de::DeserializeOwned;
 use log::{info, error, warn}; // Added log imports
 
 #[derive(Debug, Serialize, Deserialize, Clone)] // Derive Clone for passing data
@@ -45,31 +45,71 @@ pub struct LoginResponse {
     pub role: String,
 }
 
-// Struct to match the successful API response structure for New Activation
 #[derive(Debug, Deserialize)]
-struct NewActivationApiResponse {
-    message: String,
-    #[serde(rename = "productKey")]
-    product_key_details: ApiProductKeyDetails,
+struct V2Envelope<T> {
+    success: bool,
+    data: Option<T>,
+    code: Option<String>,
+    message: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct V2ActivationData {
+    message: Option<String>,
+    expiry_date: String,
     credentials: ApiCredentials,
 }
 
 #[derive(Debug, Deserialize)]
-struct ApiProductKeyDetails {
+struct V2RenewalData {
+    status: String,
     expiry_date: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnlineContentItem {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub item_type: String,
+    pub size: Option<u64>,
+    pub image_url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OnlineContentData {
+    items: Vec<OnlineContentItem>,
+}
+
+fn api_v2_base_url() -> &'static str {
+    option_env!("OSIRIS_API_BASE_URL").unwrap_or("http://iactiveapi.lattech.in/api/v2")
+}
+
+fn api_v2_app_secret() -> Result<&'static str, String> {
+    option_env!("OSIRIS_APP_SECRET")
+        .filter(|secret| !secret.is_empty())
+        .ok_or_else(|| "The desktop build is missing OSIRIS_APP_SECRET, required by API v2 device endpoints.".to_string())
+}
+
+async fn decode_v2<T: DeserializeOwned>(response: reqwest::Response) -> Result<(reqwest::StatusCode, V2Envelope<T>), String> {
+    let status = response.status();
+    let envelope = response.json::<V2Envelope<T>>().await.map_err(|e| {
+        error!("Could not parse API v2 response: {}", e);
+        format!("API v2 returned an invalid response: {}", e)
+    })?;
+    Ok((status, envelope))
+}
+
+fn v2_error<T>(status: reqwest::StatusCode, envelope: &V2Envelope<T>) -> String {
+    envelope.message.clone()
+        .or_else(|| envelope.code.as_ref().map(|code| format!("API v2 request failed ({})", code)))
+        .unwrap_or_else(|| format!("API v2 request failed with status {}", status))
 }
 
 #[derive(Debug, Deserialize)]
 struct ApiCredentials {
     username: String,
     password: String,
-}
-
-// Struct to match the successful API response structure for Reactivation (assuming it returns updated dates)
-#[derive(Debug, Deserialize)]
-struct ReactivationApiResponse {
-    status: String,
-    expiry_date: String,
 }
 
 #[tauri::command]
@@ -90,6 +130,54 @@ pub async fn get_mac_address() -> Result<String, String> {
     }
 }
 
+/// Returns only the institution label for the learner shell. Device ids and
+/// activation keys stay inside the Rust layer and are never sent to the UI.
+#[tauri::command]
+pub fn get_institution_name() -> Result<Option<String>, String> {
+    let db_path = get_db_path()?;
+    if !db_path.exists() {
+        return Ok(None);
+    }
+    let db = Connection::open(&db_path).map_err(|e| e.to_string())?;
+    db.query_row(
+        "SELECT organization_name FROM Activations ORDER BY id DESC LIMIT 1",
+        [],
+        |row| row.get(0),
+    )
+    .optional()
+    .map_err(|e| e.to_string())
+}
+
+/// Lists a directory from the API v2 online video catalog using the locally
+/// stored activation. Credentials remain in Rust and are never returned to UI.
+#[tauri::command]
+pub async fn list_online_content(path: String, folder: Option<String>) -> Result<Vec<OnlineContentItem>, String> {
+    let db_path = get_db_path()?;
+    let db = Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let activation: Option<(String, String)> = db.query_row(
+        "SELECT activation_code, serial_mac_id FROM Activations ORDER BY id DESC LIMIT 1",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).optional().map_err(|e| e.to_string())?;
+    drop(db);
+    let (product_key, device_id) = activation.ok_or_else(|| "This device is not activated".to_string())?;
+    let app_secret = api_v2_app_secret()?;
+    let api_url = format!("{}/online-video/list", api_v2_base_url().trim_end_matches('/'));
+    let response = reqwest::Client::new()
+        .get(api_url)
+        .header("x-app-secret", app_secret)
+        .header("x-product-key", product_key)
+        .header("x-device-id", device_id)
+        .query(&[("path", path), ("folder", folder.unwrap_or_else(|| "content".to_string()))])
+        .send().await.map_err(|e| format!("API v2 catalog request failed: {}", e))?;
+    let (status, envelope) = decode_v2::<OnlineContentData>(response).await?;
+    if !status.is_success() || !envelope.success {
+        return Err(v2_error(status, &envelope));
+    }
+    envelope.data.map(|data| data.items)
+        .ok_or_else(|| "API v2 catalog response was missing data".to_string())
+}
+
 #[tauri::command]
 pub async fn perform_new_activation(form_data: NewActivationData) -> Result<String, String> {
     info!("Attempting new activation.");
@@ -103,57 +191,29 @@ pub async fn perform_new_activation(form_data: NewActivationData) -> Result<Stri
     let serial_number_clone = form_data.serial_number.clone();
     let product_key_clone = form_data.product_key.clone();
 
-    // 2. Prepare data for the backend API call
-    let api_url = "http://iactiveapi.lattech.in/api/devices/onboard";
-    let mut request_body = HashMap::new();
-    request_body.insert("institution", institution_name_clone.clone());
-    request_body.insert("head_of_institution", head_of_institution_clone.clone());
-    request_body.insert("phone_number", mobile_no_clone.clone());
-    request_body.insert("serial_key", serial_number_clone.clone());
-    request_body.insert("product_key", product_key_clone.clone());
-    request_body.insert("mac_id", mac_id.clone());
-    // TODO: Implement logic to get a unique device_id if required by the backend
-    request_body.insert("device_id", mac_id.clone());
-
-    info!("API Request URL: {}", api_url);
-    info!("API Request Body: {:?}", request_body);
-
-    // 3. Call backend API to register
-    let client = reqwest::Client::new();
-    let response = client.post(api_url)
+    let api_url = format!("{}/devices/onboard", api_v2_base_url().trim_end_matches('/'));
+    let app_secret = api_v2_app_secret()?;
+    let request_body = serde_json::json!({
+        "institution": institution_name_clone,
+        "head_of_institution": head_of_institution_clone,
+        "phone_number": mobile_no_clone,
+        "serial_key": serial_number_clone,
+        "product_key": product_key_clone,
+        "mac_id": mac_id,
+        "device_id": mac_id,
+    });
+    let response = reqwest::Client::new()
+        .post(api_url)
+        .header("x-app-secret", app_secret)
         .json(&request_body)
         .send()
         .await
-        .map_err(|e| {
-            error!("API request failed: {}", e);
-            format!("API request failed: {}", e)
-        })?;
-
-    let status = response.status();
-    let response_text = response.text().await.map_err(|e| {
-        error!("Failed to read API response: {}", e);
-        format!("Failed to read API response: {}", e)
-    })?;
-
-    info!("API Response Status: {}", status);
-    info!("API Response Body: {}", response_text);
-
-    if !status.is_success() {
-        // Attempt to parse error message from the response body
-        let error_message = serde_json::from_str::<HashMap<String, String>>(&response_text)
-            .ok()
-            .and_then(|map| map.get("message").cloned())
-            .unwrap_or_else(|| format!("API returned error status: {}", status));
-        error!("New activation API returned error: {}", error_message);
-        return Err(error_message);
+        .map_err(|e| format!("API v2 onboarding request failed: {}", e))?;
+    let (status, envelope) = decode_v2::<V2ActivationData>(response).await?;
+    if !status.is_success() || !envelope.success {
+        return Err(v2_error(status, &envelope));
     }
-
-    // 4. Parse successful API response
-    let api_response: NewActivationApiResponse = serde_json::from_str(&response_text)
-        .map_err(|e| {
-            error!("Failed to parse API response for new activation: {}", e);
-            format!("Failed to parse API response: {}", e)
-        })?;
+    let api_response = envelope.data.ok_or_else(|| "API v2 onboarding response was missing data".to_string())?;
 
     // 5. Save details to local DB
     info!("Saving new activation details to local DB.");
@@ -169,7 +229,7 @@ pub async fn perform_new_activation(form_data: NewActivationData) -> Result<Stri
     })?;
 
     // Parse expiry date from API response and format for DB
-    let expiry_datetime = DateTime::parse_from_rfc3339(&api_response.product_key_details.expiry_date)
+    let expiry_datetime = DateTime::parse_from_rfc3339(&api_response.expiry_date)
         .map_err(|e| {
             error!("Failed to parse API expiry date for new activation: {}", e);
             format!("Failed to parse API expiry date: {}", e)
@@ -215,7 +275,7 @@ pub async fn perform_new_activation(form_data: NewActivationData) -> Result<Stri
 
     info!("New activation successful.");
     // 6. Return success message (can be from API response)
-    Ok(api_response.message)
+    Ok(api_response.message.unwrap_or_else(|| "Device onboarded successfully".to_string()))
 }
 
 #[tauri::command]
@@ -224,46 +284,20 @@ pub async fn perform_reactivation(activation_key: String) -> Result<String, Stri
     // 1. Get MAC address
     let mac_id = get_mac_address().await?;
 
-    // 2. Call backend API to verify key and MAC ID
-    let api_url = format!("http://iactiveapi.lattech.in/api/devices/check-renew/{}", mac_id);
-    // Remove request_body as it's not needed for GET
-
-    info!("Reactivation API Request URL: {}", api_url);
-
-    let client = reqwest::Client::new();
-    let response = client.get(&api_url)
+    let api_url = format!("{}/devices/check-renew", api_v2_base_url().trim_end_matches('/'));
+    let app_secret = api_v2_app_secret()?;
+    let response = reqwest::Client::new()
+        .post(api_url)
+        .header("x-app-secret", app_secret)
+        .json(&serde_json::json!({ "device_id": mac_id, "product_key": activation_key }))
         .send()
         .await
-        .map_err(|e| {
-            error!("API request failed during reactivation: {}", e);
-            format!("API request failed: {}", e)
-        })?;
-
-    let status = response.status();
-    let response_text = response.text().await.map_err(|e| {
-        error!("Failed to read API response during reactivation: {}", e);
-        format!("Failed to read API response: {}", e)
-    })?;
-
-    info!("Reactivation API Response Status: {}", status);
-    info!("Reactivation API Response Body: {}", response_text);
-
-    if !status.is_success() {
-        // Attempt to parse error message from the response body
-        let error_message = serde_json::from_str::<HashMap<String, String>>(&response_text)
-            .ok()
-            .and_then(|map| map.get("message").cloned())
-            .unwrap_or_else(|| format!("API returned error status: {}", status));
-        error!("Reactivation API returned error: {}", error_message);
-        return Err(error_message);
+        .map_err(|e| format!("API v2 activation check failed: {}", e))?;
+    let (status, envelope) = decode_v2::<V2RenewalData>(response).await?;
+    if !status.is_success() || !envelope.success {
+        return Err(v2_error(status, &envelope));
     }
-
-    // 3. Parse successful API response (assuming it returns updated productKey details)
-    let api_response: ReactivationApiResponse = serde_json::from_str(&response_text)
-        .map_err(|e| {
-            error!("Failed to parse API response for reactivation: {}", e);
-            format!("Failed to parse API response: {}", e)
-        })?;
+    let api_response = envelope.data.ok_or_else(|| "API v2 activation check response was missing data".to_string())?;
 
     // 4. Update local DB with new dates from API response
     info!("Updating local DB with reactivation details.");
@@ -347,31 +381,20 @@ pub fn check_activation_expiry() -> Result<bool, String> {
 
 #[tauri::command]
 pub fn perform_login(credentials: LoginCredentials) -> Result<LoginResponse, String> {
-    info!("Attempting login for user: {}", credentials.email);
+    info!("Attempting local learner login for user: {}", credentials.email);
     let db_path = get_db_path()?;
     let db = Connection::open(&db_path).map_err(|e| {
         error!("Failed to open database for login: {}", e);
         e.to_string()
     })?;
-
-    let mut stmt = db
-        .prepare("SELECT password, role FROM Users WHERE username = ?1")
-        .map_err(|e| {
-            error!("Failed to prepare statement for login: {}", e);
-            e.to_string()
-        })?;
-    let (stored_password, role): (String, String) = stmt.query_row([&credentials.email], |row| Ok((row.get(0)?, row.get(1)?)))
-        .map_err(|e| {
-            error!("Failed to retrieve password and role for user {}: {}", credentials.email, e);
-            "Invalid username or password".to_string()
-        })?;
-
-    // WARNING: In a real application, compare hashed passwords!
-    if stored_password == credentials.password {
-        info!("Login successful for user: {} with role: {}", credentials.email, role);
-        Ok(LoginResponse { username: credentials.email, role })
-    } else {
-        warn!("Login failed for user {}: Incorrect password.", credentials.email);
-        Err("Invalid username or password".to_string())
+    let mut stmt = db.prepare("SELECT password, role FROM Users WHERE username = ?1")
+        .map_err(|e| e.to_string())?;
+    let (stored_password, role): (String, String) = stmt
+        .query_row([&credentials.email], |row| Ok((row.get(0)?, row.get(1)?)))
+        .map_err(|_| "Invalid username or password".to_string())?;
+    if stored_password != credentials.password {
+        warn!("Local login failed for user {}", credentials.email);
+        return Err("Invalid username or password".to_string());
     }
+    Ok(LoginResponse { username: credentials.email, role })
 }

@@ -1,0 +1,31 @@
+{
+  "header": {
+    "welcomeBack": "மீண்டும் வரவேற்கிறோம், {{username}}!",
+    "subtitle": "இன்று நீங்கள் எதைப் பார்க்க விரும்புகிறீர்கள்?"
+  },
+  "institutionalDetails": {
+    "title": "நிறுவன விவரங்கள்",
+    "institutionName": "நிறுவனத்தின் பெயர்",
+    "headOfInstitution": "நிறுவனத் தலைவர்",
+    "deviceId": "சாதன ID",
+    "activationKey": "செயல்படுத்தல் விசை",
+    "expiration": "காலாவதி",
+    "expired": "காலாவதியானது",
+    "expiresToday": "இன்று காலாவதியாகிறது",
+    "expiresInOneDay": "1 நாளில் காலாவதியாகிறது",
+    "expiresInDays": "{{count}} நாட்களில் காலாவதியாகிறது"
+  },
+  "partnerCard": {
+    "title": "எங்கள் கூட்டாளர்",
+    "partnerName": "கூட்டாளர் பெயர்",
+    "contact": "தொடர்பு"
+  },
+  "quickAccess": {
+    "title": "விரைவு அணுகல்"
+  },
+  "breadcrumb": {
+    "home": "முகப்பு",
+    "folder": "கோப்புறை"
+  },
+  "defaultUsername": "பயனர்"
+}

@@ -1,0 +1,31 @@
+{
+  "appName": "PowerBrave E-Learning",
+  "loading": "Loading...",
+  "online": "Online",
+  "offline": "Offline",
+  "save": "Save",
+  "cancel": "Cancel",
+  "done": "Done",
+  "ok": "OK",
+  "close": "Close",
+  "error": "Error",
+  "success": "Success",
+  "retry": "Retry",
+  "back": "Back",
+  "next": "Next",
+  "language": "Language",
+  "languageName": "English",
+  "languages": {
+    "en": "English",
+    "hi": "हिन्दी",
+    "kn": "ಕನ್ನಡ",
+    "mr": "मराठी",
+    "te": "తెలుగు",
+    "ta": "தமிழ்"
+  },
+  "nav": {
+    "auth": "Auth",
+    "home": "Home"
+  },
+  "logout": "Logout"
+}
