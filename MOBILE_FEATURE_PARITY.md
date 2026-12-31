@@ -1,25 +1,21 @@
 # Mobile → desktop parity
 
-The desktop app mirrors `osiris-mobile-application` (`feature/ui-revamp`, `b050800` plus its
-uncommitted work). The latest completed visual review used phone refs at 943×410 CSS px.
-The following measurements are historical results recorded in `HANDOFF.md`; they have **not**
-been rerun after the desktop input, focus and scaling changes.
+The desktop app mirrors `osiris-mobile-application` 1.19 (`feature/ui-revamp`, `6a1127d`), and is
+always dark like it. Compared screen by screen on 2026-12-31 at 1280×744 CSS px against the
+Android emulator (1280×800, 1× density):
 
-| Screen group | Last completed pixel diff vs mobile |
+| Screen group | Pixel diff vs mobile |
 | --- | --- |
-| Dashboard / drawer | 8.6% / 5.5% |
-| Settings | 4–8% |
-| Support / tickets | 4.5–10.5% |
-| Progress | 1.8–7.6% |
-| Terms / Privacy / Subscriptions / Login | 4.6–9.6% |
-| Explore chapter list / two-pane browser | 5.9% / 8.5% |
-| Core Skills communication | 5.4% |
-| Quiz / PDF | 3.9–9.2% / 4.9% |
+| Home, Explore, chapters, categories, Skills, Overview, Library, drawer | 0.8–1.5% |
+| Settings / Progress / Support / Privacy / Terms | 1.4–2.2% |
+| Assessments, random and manual paper, My papers | 0.3–1.5% |
+| Quiz / image | 0.1–0.6% |
+| PDF with pen, snapshot | 1.9–2.8% |
+| Video controls / chapter ring | 1.4–4.6% (moving video) |
 
-Diff means pixels differing by more than 40/255. Accepted differences include the phone's
-≈0.85 font scale and display tint, animated backgrounds, different test data, the local
-activation's missing partner, and WebKit's native video controls. Desktop text remains at 1.0.
-The earlier 960×540 emulator measurements have been superseded by these phone references.
+Diff means pixels differing by more than 40/255, with the same data on both sides and the moving
+background frozen at its first frame. Text and boxes line up within a pixel or two. What is left is
+glyph smoothing, Apple vs Google emoji, version number, device ID, focus rings and video frames.
 
 ## How it is built
 
@@ -34,19 +30,27 @@ The earlier 960×540 emulator measurements have been superseded by these phone r
   temp files are shown through Tauri's asset protocol and deleted on close.
 - **Look:** mobile's theme values, Android's Roboto/Noto fonts and mobile's icon fonts are bundled;
   `src/input.css` gives every `div` React Native `View` layout semantics.
+- **Text height:** `--text-height` and `Icon.tsx` round line heights up to whole pixels as Android does.
+  The bundled Roboto files have their ascent/descent set to match, so don't replace them with stock ones.
+  Android draws weights 500/600 of the regular font as regular, so desktop leaves them out.
+- **Dates:** both apps have the same `utils/formatDate.ts`: DD-MM-YYYY.
 
-Synced with mobile `feature/ui-revamp` up to `b050800` plus its uncommitted log-download and progress-export work (2026-11-13).
+Synced with mobile `feature/ui-revamp` up to `6a1127d` (1.19, 2026-12-31).
 
 ## Intentional differences
 
 - Device identity is the MAC address (mobile uses the Android ID).
-- "Share" actions use desktop equivalents: logs are saved via a save dialog; the progress report
-  opens in its own window with the system print dialog (Save as PDF).
+- "Share" actions use desktop equivalents (save dialog, print window).
 - Viewer time counts while the window is visible (mobile: while the app is in the foreground).
 - The institution logo and "Remember me" credentials live in the app-private webview store
   (mobile: app files / Android keystore). Logos are downscaled to 256 px.
-- Video uses WebKit's own controls (mobile: ExoPlayer controls and its Speed/Audio menu). Videos stream
-  through the `osirisvideo://` scheme with range decryption; resume position is kept per app session.
+- Video has mobile's ExoPlayer controls, redrawn in `VideoControls.tsx`; its `›` menu adds mute and volume.
+  Videos stream through `osirisvideo://` with range decryption; resume position is kept per app session.
+- The image viewer has a close button (mobile relies on the hardware Back button).
+- No light/dark switch on the login screen: the app is always dark.
+- Mobile's TV-remote pen mode is not ported.
+- Pen snapshots and paper PDFs are native code per system: tried on macOS, not yet run on Windows,
+  not available on Linux.
 - Keyboard focus rings stay visible (mobile has none).
 - Terms/Privacy scroll to their last line; on mobile the last 24 dp ("Last updated") can't be reached.
 - Institution logos are center-cropped to a square (mobile lets the user adjust the crop).
@@ -89,24 +93,13 @@ These changes are not a WCAG conformance claim. Review against
 target-size and contrast checks beyond automated axe results. Report contrast failures without
 changing the established theme.
 
-## Current verification and remaining runtime checks
+## Checks
 
-In the continuation session, TypeScript, the production frontend build, ticket checks and
-`node scripts/check-desktop-input.mjs` passed. The latter exercises focus and wheel logic in
-a small DOM fixture; real WebKit behavior still needs testing. Rust's decryption, range-decryption
-and video-range tests passed. `remote_reads_are_windowed` could not bind its local test server
-(`PermissionDenied`, `Operation not permitted`).
+`npx tsc --noEmit`, `npm run build`, `cargo test --manifest-path src-tauri/Cargo.toml` and every
+`scripts/check-*.mjs`. `node scripts/audit-desktop.mjs` rebuilds the e2e binary, visits the main
+screens from 800×400 to 3840×2160 and saves screenshots plus axe A/AA reports under
+`../parity-refs/desktop/audit`. Export the backend's `OSIRIS_APP_SECRET` first, or API calls are refused.
+It records violations without failing, so read its output.
 
-The e2e Rust binary rebuilt, but the harness could not start Vite on `127.0.0.1:1420` (`EPERM`);
-the native WebDriver app also exited before its driver became ready. No new screenshots,
-axe results, responsive results or fullscreen results were obtained in this session.
-
-Run `node scripts/audit-desktop.mjs` in an environment that permits local servers and native
-apps. It rebuilds the e2e binary, visits the main route groups at 800×400 through 3840×2160,
-and saves screenshots plus axe A/AA reports under `../parity-refs/desktop/audit`. Common
-Settings, drawer and export states are included. For monitor-clamped sizes the harness fits a
-virtual layout canvas into the real viewport; this checks layout geometry, not physical density.
-Inspect the saved reports and screenshots: the runner records violations without declaring a pass.
-Additional content navigation, quiz/PDF/video states, live wheel/keyboard interactions, contrast,
-and normal fullscreen startup remain manual/runtime work. Compare phone-size shots using
-`../parity-refs/compare.py`, then replace the historical diff table with measured results.
+Still to try by hand: Windows (snapshots, paper PDFs, printing), fullscreen start and F11, and a
+high-density screen.

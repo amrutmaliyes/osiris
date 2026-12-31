@@ -1,5 +1,6 @@
 // Port of mobile components/file-browser/SequentialChNavigation.tsx, plus the
 // CH_ navigation state both FileBrowser and OnlineFileBrowser duplicate on mobile.
+import { androidGradient } from "@/components/ui/androidGradient";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Theme } from "@/constants/theme";
@@ -95,19 +96,13 @@ export function useChNavigation(fetchDir: (uri: string) => Promise<FileItem[]>, 
   };
 }
 
-// expo-linear-gradient on Android runs start→end in pixels (top-left → bottom-right corner), so on a
-// wide card it is nearly horizontal; CSS "to bottom right" would run nearly vertical instead.
-const androidGradient = (stops: string) => (
-  <div className="absolute inset-0" style={{ containerType: "size" }}>
-    <div className="absolute inset-0" style={{ background: `linear-gradient(calc(90deg + atan2(100cqh, 100cqw)), ${stops})` }} />
-  </div>
-);
-
 type Props = ReturnType<typeof useChNavigation>["props"] & {
   chFolders: FileItem[];
   /** `chapterCategories` is passed when the file came from a categorised chapter, so viewers can offer the rest of the chapter. */
   onFilePress: (f: FileItem, chapterCategories?: ChapterCategory[]) => void; onExitNavigation?: () => void; theme: Theme;
 };
+
+const CARD_SHADOW = "0 4px 5px rgba(0,0,0,0.14), 0 1px 10px rgba(0,0,0,0.12), 0 2px 4px -1px rgba(0,0,0,0.2)";
 
 export function SequentialChNavigation(p: Props) {
   const { t } = useTranslation("fileBrowser");
@@ -124,9 +119,11 @@ export function SequentialChNavigation(p: Props) {
   }, [p.selectedChFolderContents]);
   const chapterCategories = useMemo(() => contentTypeFolders.filter((c): c is VirtualCategory => "isVirtual" in c), [contentTypeFolders]);
 
+  // Android tints the chapter cards' shadows gold.
+  const gold = (shadow: string) => shadow.replace(/rgba\(0,0,0,([\d.]+)\)/g, (_, a) => `${colors.primary}${Math.round(a * 255).toString(16).padStart(2, "0")}`);
   const card = (border: string): React.CSSProperties => ({
     position: "relative", background: colors.surface, borderRadius: 16, padding: 18, marginBottom: 14, border: `1px solid ${border}`, overflow: "hidden", width: "100%",
-    boxShadow: "0 4px 5px rgba(0,0,0,0.14), 0 1px 10px rgba(0,0,0,0.12), 0 2px 4px -1px rgba(0,0,0,0.2)",
+    boxShadow: CARD_SHADOW,
   });
   const iconBox = (from: string, to: string): React.CSSProperties => ({
     width: 60, height: 60, borderRadius: 16, marginRight: 16, background: `linear-gradient(to bottom right, ${from}, ${to})`, boxShadow: theme.shadows.sm,
@@ -139,7 +136,7 @@ export function SequentialChNavigation(p: Props) {
           <MaterialIcon name="arrow-back" size={20} color={colors.primary} />
         </button>
       )}
-      <ThemedText as="h2" type="subtitle" numberOfLines={1} style={{ flex: 1, fontWeight: 600, fontSize: 16 }}>{title}</ThemedText>
+      <ThemedText as="h2" type="subtitle" numberOfLines={1} style={{ flex: 1, fontWeight: 600, fontSize: 16, top: 0 }}>{title}</ThemedText>
     </div>
   );
 
@@ -156,13 +153,13 @@ export function SequentialChNavigation(p: Props) {
     ? <EmptyState heading={t("emptyState.noChapters")} subheading={t("emptyState.noChFoldersFound")} icon="folder-open" />
     : list(p.chFolders.map((item) => (
       <button key={item.uri} type="button" onClick={() => p.onChFolderSelect(item)} className="text-left hover:brightness-110 active:opacity-80"
-        aria-current={p.selectedChFolder?.uri === item.uri ? "true" : undefined} style={card(`${colors.primary}20`)}>
+        aria-current={p.selectedChFolder?.uri === item.uri ? "true" : undefined} style={{ ...card(`${colors.primary}20`), boxShadow: gold(CARD_SHADOW) }}>
         {androidGradient(`${colors.primary}15, ${colors.primary}08, ${colors.surface}`)}
         <div className="flex-row items-center" style={{ zIndex: 1 }}>
-          <div className="items-center justify-center" style={iconBox(colors.primary, colors.primaryLight)}><MaterialIcon name="menu-book" size={28} color="#FFFFFF" /></div>
+          <div className="items-center justify-center" style={{ ...iconBox(colors.primary, colors.primaryLight), boxShadow: gold(theme.shadows.sm) }}><MaterialIcon name="menu-book" size={28} color="#FFFFFF" /></div>
           <div className="flex-1" style={{ flexShrink: 1 }}>
             <ThemedText type="body" numberOfLines={1} style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{trimChPrefix(item.name)}</ThemedText>
-            <ThemedText type="caption" style={{ fontSize: 13, color: colors.textSecondary, fontWeight: 500 }}>{t("chapterContent")}</ThemedText>
+            <ThemedText type="caption" style={{ fontSize: 13, color: colors.textSecondary }}>{t("chapterContent")}</ThemedText>
           </div>
           <MaterialIcon name="chevron-right" size={24} color={colors.primary} />
         </div>
@@ -196,7 +193,7 @@ export function SequentialChNavigation(p: Props) {
             </div>
             <div className="flex-1" style={{ flexShrink: 1 }}>
               <ThemedText type="body" numberOfLines={1} style={{ fontSize: 18, fontWeight: hasFiles ? 700 : 600, marginBottom: 4, color: hasFiles ? colors.text : colors.textSecondary }}>{name}</ThemedText>
-              {count !== undefined && <ThemedText type="caption" style={hasFiles ? { fontSize: 13, color: colors.textSecondary, fontWeight: 500 } : { color: `${colors.textSecondary}80`, fontSize: 12, fontStyle: "italic" }}>{t("filesAvailable", { count })}</ThemedText>}
+              {count !== undefined && <ThemedText type="caption" style={hasFiles ? { fontSize: 13, color: colors.textSecondary } : { color: `${colors.textSecondary}80`, fontSize: 12, fontStyle: "italic" }}>{t("filesAvailable", { count })}</ThemedText>}
               {!hasFiles && <ThemedText type="caption" style={{ color: `${colors.textSecondary}80`, fontSize: 12, fontStyle: "italic" }}>{t("noFilesYet")}</ThemedText>}
             </div>
             {hasFiles && <MaterialIcon name="chevron-right" size={24} color={g0} />}

@@ -3,6 +3,7 @@
 import { debug as logDebug, info as logInfo, warn as logWarn, error as logError } from "@tauri-apps/plugin-log";
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
+import { formatBuildLabel, getBuildInfo } from "./buildInfo";
 
 const fmt = (message: string, data?: unknown) => {
   if (data === undefined) return message;
@@ -16,7 +17,10 @@ export const logger = {
   warn: (message: string, data?: unknown) => safe(logWarn, fmt(message, data)),
   error: (message: string, data?: unknown) => safe(logError, fmt(message, data)),
   async getLogs(): Promise<string> {
-    try { return await invoke<string>("read_app_logs"); } catch { return "Failed to read log file"; }
+    try {
+      const header = [`App: ${formatBuildLabel(getBuildInfo())}`, `Device: ${navigator.userAgent}`, `Device clock at export: ${new Date().toString()}`].join("\n");
+      return `${header}\n\n===== LOG =====\n${await invoke<string>("read_app_logs")}`;
+    } catch { return "Failed to read log file"; }
   },
   /** Desktop equivalent of the mobile share sheet: save the log text to a file. */
   async shareLogs(): Promise<void> {

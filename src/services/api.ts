@@ -83,6 +83,10 @@ const summarizeForLog = (value: unknown): unknown => {
   return { truncated: true, originalLength: str.length, preview: str.slice(0, LOG_BODY_MAX_CHARS) };
 };
 
+// Logs can be downloaded and shared from Settings.
+const withoutPin = (data: unknown): unknown =>
+  data && typeof data === "object" && "pin" in data ? { ...data, pin: "****" } : data;
+
 // Never log a secret in full.
 const maskSecret = (value: string) => (!value ? "(empty)" : value.length <= 8 ? "****" : `${value.slice(0, 4)}...${value.slice(-4)}`);
 const sanitizeHeaders = (headers: Record<string, string> = {}) =>
@@ -96,7 +100,7 @@ const request = async <T = unknown>(config: ApiConfig): Promise<ApiResponse<T>> 
     requestId,
     baseURL: API_BASE_URL,
     params: config.params,
-    data: summarizeForLog(config.data),
+    data: summarizeForLog(withoutPin(config.data)),
     headers: sanitizeHeaders(config.headers),
   });
   try {
@@ -204,7 +208,7 @@ export interface Assignment {
   totalMarks: number;
   questionCount: number;
   subjects: string | null;
-  /** Every syllabus/class/subject the paper's questions come from; files it in the drill-down. */
+  /** Every syllabus/class/subject/chapter the paper's questions come from; files it in the drill-down. */
   scopes?: AssignmentScope[];
   updatedAt: string;
 }
@@ -213,6 +217,114 @@ export interface AssignmentScope {
   syllabus: string;
   class: string;
   subject: string;
+  /** Missing from older backends; the drill-down then stops at subject. */
+  chapter?: string;
+}
+
+export const QUESTION_TYPES = [
+  'activity', 'project', 'multiple_choice', 'true_false', 'group', 'short_answer', 'long_answer', 'fill_in_blank',
+] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+
+export interface AssignmentCategory {
+  id: number;
+  name: string;
+  questionType: QuestionType;
+  standards?: string;
+  multipleSelect: boolean;
+}
+
+/** Questions in one chapter with the same type and category (null = no category). */
+export interface QuestionCount {
+  chapterId: number;
+  questionType: QuestionType;
+  categoryId: number | null;
+  count: number;
+}
+
+export interface AssignmentCatalog {
+  /** Missing on servers that predate the category list. */
+  questionCounts?: QuestionCount[];
+  categories?: AssignmentCategory[];
+  syllabi: { id: number; name: string }[];
+  classes: { id: number; name: string }[];
+  subjects: { id: number; name: string }[];
+  chapters: { id: number; subjectId: number; syllabusId: number; classId: number; name: string }[];
+}
+
+export interface GenerateTypeSpec {
+  /** Null = any. */
+  questionType: QuestionType | null;
+  quantity: number;
+  categoryId?: number;
+}
+
+export interface GenerateRequest {
+  title: string;
+  chapterIds: number[];
+  types: GenerateTypeSpec[];
+  /** Printed on both copies, as on an admin paper. */
+  schoolName?: string;
+  instructions?: string;
+  durationMinutes?: number;
+}
+
+export interface GenerateShortfall {
+  /** Null = any. */
+  questionType: QuestionType | null;
+  categoryName?: string;
+  requested: number;
+  found: number;
+}
+
+/** An admin-bank question a teacher can put on a manual paper (GET /assignments/questions). */
+export interface BankQuestion {
+  id: number;
+  subjectId: number;
+  chapterId: number;
+  chapterName: string;
+  questionType: QuestionType;
+  categoryId?: number;
+  categoryName?: string;
+  questionText: string;
+  marks: number;
+}
+
+export interface QuestionSearch {
+  syllabusId?: number;
+  classId?: number;
+  subjectId?: number;
+  /** Comma-separated, to match any of several chapters. */
+  chapterIds?: string;
+  questionType?: QuestionType;
+  categoryId?: number;
+  search?: string;
+  /** At most 50, which is also the default. */
+  limit?: number;
+  offset?: number;
+}
+
+/** A hand-picked paper: `section` indexes `sections` (null = unsectioned), `marks` overrides the question's. */
+export interface ManualPaperRequest {
+  title: string;
+  schoolName?: string;
+  instructions?: string;
+  durationMinutes?: number;
+  sections: { questionType: QuestionType | null; title?: string }[];
+  items: { questionId: number; section: number | null; marks?: number }[];
+}
+
+export const PAPER_VERSIONS = ['A', 'B', 'C', 'D'] as const;
+export type PaperVersion = (typeof PAPER_VERSIONS)[number];
+
+/** A paper a teacher generated on this key (GET /assignments/generated). */
+export interface GeneratedPaper {
+  id: number;
+  title: string;
+  durationMinutes: number | null;
+  totalMarks: number;
+  questionCount: number;
+  createdAt?: string;
 }
 
 export interface AssignmentList {
@@ -233,6 +345,73 @@ export const assignmentService = {
     return { data: { items: data?.items ?? [], folderImages: data?.folderImages ?? {} }, status: result.status };
   },
 
+
+  /** Chapters this key may build papers from, with names for the board/class/subject pickers. */
+  catalog: async (): Promise<ApiResponse<AssignmentCatalog>> => {
+    const result = await request<{ success: boolean; data: AssignmentCatalog }>({
+      method: 'GET',
+      url: '/assignments/catalog',
+      headers: await deviceHeaders(),
+    });
+    if (result.error || !result.data?.data) return { error: result.error ?? { message: 'Empty response' }, status: result.status };
+    return { data: result.data.data, status: result.status };
+  },
+
+  /** Draws a random paper from the chosen chapters; kept on the server for this key. */
+  generate: async (body: GenerateRequest): Promise<ApiResponse<GeneratedPaper & { shortfalls: GenerateShortfall[] }>> => {
+    const result = await request<{ success: boolean; data: GeneratedPaper & { shortfalls: GenerateShortfall[] } }>({
+      method: 'POST',
+      url: '/assignments/generate',
+      data: body,
+      headers: await deviceHeaders(),
+    });
+    if (result.error || !result.data?.data) return { error: result.error ?? { message: 'Empty response' }, status: result.status };
+    return { data: result.data.data, status: result.status };
+  },
+
+  /** Admin-bank questions in this key's catalog, newest first, a page at a time. */
+  questions: async (filters: QuestionSearch): Promise<ApiResponse<{ items: BankQuestion[]; hasMore: boolean }>> => {
+    const result = await request<{ success: boolean; data: { items: BankQuestion[]; hasMore: boolean } }>({
+      method: 'GET',
+      url: '/assignments/questions',
+      params: { ...filters },
+      headers: await deviceHeaders(),
+    });
+    if (result.error || !result.data?.data) return { error: result.error ?? { message: 'Empty response' }, status: result.status };
+    return { data: result.data.data, status: result.status };
+  },
+
+  /** Saves a hand-picked paper, finalized and listed with the generated ones. */
+  createManual: async (body: ManualPaperRequest): Promise<ApiResponse<GeneratedPaper>> => {
+    const result = await request<{ success: boolean; data: GeneratedPaper }>({
+      method: 'POST',
+      url: '/assignments/manual',
+      data: body,
+      headers: await deviceHeaders(),
+    });
+    if (result.error || !result.data?.data) return { error: result.error ?? { message: 'Empty response' }, status: result.status };
+    return { data: result.data.data, status: result.status };
+  },
+
+  listGenerated: async (): Promise<ApiResponse<GeneratedPaper[]>> => {
+    const result = await request<{ success: boolean; data: GeneratedPaper[] }>({
+      method: 'GET',
+      url: '/assignments/generated',
+      headers: await deviceHeaders(),
+    });
+    if (result.error) return { error: result.error, status: result.status };
+    return { data: result.data?.data ?? [], status: result.status };
+  },
+
+  /** A generated paper's page; the teacher copy includes the answer key. Versions
+   *  A–D hold the same questions, each in its own jumbled order. */
+  getGeneratedHtml: async (id: number, variant: 'student' | 'teacher', version: PaperVersion): Promise<ApiResponse<string>> =>
+    request<string>({
+      method: 'GET',
+      url: `/assignments/generated/${id}/html`,
+      params: { variant, version },
+      headers: { ...(await deviceHeaders()), Accept: 'text/html' },
+    }),
 
   /** The student copy of one paper as a self-contained HTML page, for display in a web view. */
   getHtml: async (id: number): Promise<ApiResponse<string>> =>
@@ -328,6 +507,7 @@ export const deviceService = {
     product_key: string;
     head_of_institution: string;
     phone_number: string;
+    address?: string;
     mac_id?: string;
   }) =>
     request({
@@ -358,5 +538,79 @@ export const deviceService = {
       url: `/devices/reset/${deviceId}`,
       requiresAuth: false,
     }),
+};
+
+export type ProgressSyncDay = {
+  date: string;
+  minutes_watched: number;
+  minutes_read: number;
+  quiz_questions_answered: number;
+  completed_items: number;
+  sessions: number;
+};
+
+/** One item's running totals. `path` is its place in the library, e.g. "content/CBSE/Class 6/…/lesson.mp4". Times are UTC. */
+export type ProgressSyncContent = {
+  person_id: number | null;
+  path: string;
+  name: string;
+  type: string;
+  progress_percent: number;
+  completed: boolean;
+  last_position: number | null;
+  total_units: number | null;
+  time_spent_seconds: number;
+  last_opened_at: string;
+  completed_at: string | null;
+};
+
+export type ProgressSyncEvent = {
+  person_id: number | null;
+  id: number;
+  at: string;
+  event: string;
+  path: string;
+  seconds_spent: number | null;
+  progress_percent: number | null;
+  score: number | null;
+  total_questions: number | null;
+  /** On quiz_answer events. */
+  question_no?: number;
+  question?: string;
+  answer?: string;
+  correct?: boolean;
+};
+
+/** A teacher or student using a shared device. `id` is the school's own ID. */
+export type Person = { person_id: number; id: string; name: string; role: string; class: string | null };
+
+export const progressService = {
+  signInPerson: async (data: { device_id: string; product_key: string; id: string; pin: string }): Promise<ApiResponse<Person>> => {
+    const result = await request<{ success: boolean; data: Person }>({
+      method: 'POST', url: '/progress/people/sign-in', data,
+    });
+    if (result.error) return { error: result.error, status: result.status };
+    return { data: result.data?.data, status: result.status };
+  },
+
+  /** Pushes per-day usage totals; the server replaces each day of this installation. Returns the device's and the school's web report links. */
+  sync: async (payload: {
+    device_id: string;
+    product_key: string;
+    /** Tells this installation of the app from an earlier one on the same device; see getInstallId. */
+    install_id?: string;
+    days: ProgressSyncDay[];
+    contents?: ProgressSyncContent[];
+    events?: ProgressSyncEvent[];
+    school: { institution?: string; head_of_institution?: string; phone_number?: string; address?: string };
+  }) => {
+    const result = await request<{ success: boolean; data: { synced: number; contents_synced?: number; events_synced?: number; people_sign_in?: boolean } }>({
+      method: 'POST',
+      url: '/progress/sync',
+      data: payload,
+    });
+    if (result.error) return { error: result.error, status: result.status };
+    return { data: result.data?.data, status: result.status };
+  },
 };
 

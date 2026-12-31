@@ -12,7 +12,7 @@ import Button from "@/components/ui/Button";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
 import { FontAwesome } from "@/components/ui/Icon";
 import InputField from "@/components/ui/InputField";
-import { Alert } from "@/platform/alert";
+import { appAlert } from "@/platform/alert";
 import { supportService } from "@/services/api";
 import { logger } from "@/utils/logger";
 import { MyTickets } from "@/components/support/MyTickets";
@@ -65,7 +65,7 @@ export default function Support() {
     try {
       const remaining = MAX_ATTACHMENTS - attachments.length;
       if (remaining <= 0) {
-        Alert.alert(t("alerts.limitReachedTitle"), t("alerts.limitReachedMessage", { max: MAX_ATTACHMENTS }));
+        appAlert.warning(t("alerts.limitReachedTitle"), t("alerts.limitReachedMessage", { max: MAX_ATTACHMENTS }));
         return;
       }
       const picked = await open({ multiple: true, filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "heic"] }] });
@@ -81,7 +81,7 @@ export default function Support() {
       setErrors((prev) => ({ ...prev, description: "" }));
     } catch (e) {
       console.error("Image library error:", e);
-      Alert.alert(t("alerts.photosErrorTitle"), t("alerts.photosErrorMessage"));
+      appAlert.warning(t("alerts.photosErrorTitle"), t("alerts.photosErrorMessage"));
     }
   };
 
@@ -97,7 +97,7 @@ export default function Support() {
     const formErrors = validateForm();
     setErrors(formErrors);
     if (Object.values(formErrors).some(Boolean)) {
-      Alert.alert(t("alerts.validationErrorTitle"), t("alerts.validationErrorMessage"));
+      appAlert.error(t("alerts.validationErrorTitle"), t("alerts.validationErrorMessage"));
       return;
     }
     setIsSubmitting(true);
@@ -109,11 +109,11 @@ export default function Support() {
     if (!result.data) {
       // Keep everything the user typed so they can retry once they're back online.
       logger.error("Support ticket failed", { status: result.status, message: result.error?.message });
-      Alert.alert(t("alerts.sendFailedTitle"), t("alerts.sendFailedMessage"));
+      appAlert.error(t("alerts.sendFailedTitle"), t("alerts.sendFailedMessage"));
       return;
     }
     refreshTickets();
-    Alert.alert(t("alerts.ticketRaisedTitle"), t("alerts.ticketRaisedMessage", { reference: result.data.reference }), [
+    appAlert.success(t("alerts.ticketRaisedTitle"), t("alerts.ticketRaisedMessage", { reference: result.data.reference }), [
       { text: t("common:ok"), onPress: () => { setFormData(empty); setAttachments([]); setErrors({}); setFormOpen(false); } },
     ]);
   };

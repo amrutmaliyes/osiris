@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { Alert } from '@/platform/alert';
+import { appAlert } from '@/platform/alert';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/contexts/AppContext';
 import { getActivationData, saveActivationData } from '@/utils/database';
@@ -36,7 +36,7 @@ export function useDeviceResetGuard() {
     await checkActivationStatus();
 
     const title = code === 'PRODUCT_KEY_EXPIRED' ? 'Product Key Expired' : 'Device Reset';
-    Alert.alert(title, `${reason} Please reactivate this device.`, [
+    appAlert.warning(title, `${reason} Please reactivate this device.`, [
       { text: 'OK', onPress: () => navigate('/activation-choice', { replace: true }) },
     ]);
     return true;

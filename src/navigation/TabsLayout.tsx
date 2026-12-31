@@ -12,6 +12,8 @@ import { getBuildInfo } from "@/utils/buildInfo";
 import { refreshTickets, useTicketUpdates } from "@/utils/ticketUpdates";
 import { TicketUpdateDot } from "@/components/support/TicketUpdateDot";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { PersonBar } from "@/components/people/PersonBar";
+import { setCurrentPerson } from "@/utils/currentUser";
 import headerLogo from "@/assets/images/splash-icon.png";
 
 type Tab = { path: string; label: string; icon: string; feature?: string };
@@ -72,6 +74,7 @@ export default function TabsLayout() {
         </label>
       </header>
 
+      <PersonBar />
       <main id="main-content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-auto outline-none">
         <Outlet context={{ openDrawer: () => setDrawerOpen(true) }} />
       </main>
@@ -91,10 +94,10 @@ export default function TabsLayout() {
               const color = isActive ? colors.primary : colors.text;
               return (
                 <>
-                  <span className="flex shrink-0 flex-row items-center justify-center" style={{ height: 28, marginTop: 4 }}>
+                  <span className="flex shrink-0 flex-row items-center justify-center" style={{ height: 28, marginTop: 3, marginBottom: 1 }}>
                     <FontAwesome name={tab.icon} size={24} color={color} />
                   </span>
-                  <span className="max-w-full shrink-0 truncate" style={{ fontSize: 12, fontWeight: 500, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5, color }}>
+                  <span className="max-w-full shrink-0 truncate" style={{ fontSize: 12, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5, color }}>
                     {tab.label}
                   </span>
                 </>
@@ -178,6 +181,7 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
     onClose();
     if (item.isLogout) {
       // Clearing the flag is the logout (same as mobile).
+      void setCurrentPerson(null);
       await setIsLoggedIn(false);
       navigate("/login", { replace: true });
     } else {

@@ -10,7 +10,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { useApp } from "@/contexts/AppContext";
 import useInternetStatus from "@/hooks/useInternetStatus";
 import { useDeviceResetGuard } from "@/hooks/useDeviceResetGuard";
-import { Alert } from "@/platform/alert";
+import { appAlert } from "@/platform/alert";
 import { deviceService, getApiErrorCode, PartnerDetailsPayload, toPartnerDetails } from "@/services/api";
 import { saveActivationData, saveCatalog, saveEnabledFeatures, savePartnerDetails, saveUser } from "@/utils/database";
 import { logger } from "@/utils/logger";
@@ -20,7 +20,7 @@ interface DeviceStatus {
   status: "active" | "expired" | "inactive";
   expiry_date?: string;
   device?: {
-    institution?: string; head_of_institution?: string; phone_number?: string; serial_key?: string;
+    institution?: string; head_of_institution?: string; phone_number?: string; address?: string | null; serial_key?: string;
     device_id?: string; mac_id?: string; product_key?: string; username?: string; password?: string;
   };
   catalog?: { syllabi: CatalogItem[]; languages: CatalogItem[]; classes: CatalogItem[] };
@@ -43,7 +43,7 @@ export default function EnterActivation() {
 
   useEffect(() => {
     if (isOnline === false) {
-      Alert.alert(t("enterActivation.noInternetTitle"), t("enterActivation.noInternetMessage"), [{ text: t("common:ok") }], { cancelable: false });
+      appAlert.warning(t("enterActivation.noInternetTitle"), t("enterActivation.noInternetMessage"), [{ text: t("common:ok") }], { cancelable: false });
     }
   }, [isOnline, t]);
 
@@ -82,6 +82,7 @@ export default function EnterActivation() {
         headOfInstitution: device?.head_of_institution || "",
         contactNo: device?.phone_number || "",
         serialKey: device?.serial_key || "",
+        address: device?.address || "",
         isActive: true,
         activatedAt: new Date().toISOString(),
       });
@@ -103,7 +104,7 @@ export default function EnterActivation() {
     } catch (err) {
       logger.error("Activation error", { deviceId, message: err instanceof Error ? err.message : String(err) });
       const errorMessage = err instanceof Error ? err.message : t("enterActivation.errors.generic");
-      Alert.alert(t("enterActivation.failedTitle"), errorMessage);
+      appAlert.error(t("enterActivation.failedTitle"), errorMessage);
       setError(errorMessage);
     } finally {
       setIsLoading(false);

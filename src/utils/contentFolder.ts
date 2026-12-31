@@ -135,6 +135,78 @@ const getOnlineRelativePath = (uri: string): string | null => {
 };
 
 /**
+ * An assessment paper isn't a file, so it is recorded as "paper:<board>/<class>/<subject>/<title>".
+ * The number keeps two papers with the same title apart.
+ */
+export const paperUri = (id: number, title: string, folders: (string | undefined)[] = []): string =>
+  `paper:${[...folders.filter(Boolean), `${title} #${id}`].map((p) => String(p).replace(/\//g, "-")).join("/")}`;
+const getPaperRelativePath = (uri: string): string | null =>
+  uri.startsWith("paper:") ? `assessments/${uri.slice("paper:".length)}` : null;
+
+/**
+ * Where an item sits in the library, the same offline and online: "content/<board>/<class>/…/<file>".
+ * An item outside the content folder becomes "other/<name>", so no path on the device leaves it.
+ */
+export const getContentSyncPath = (uri: string, contentLibraryRoot: string | null | undefined, name: string): string => {
+  const rel = getPaperRelativePath(uri) ?? getOnlineRelativePath(uri) ?? getPathRelativeToContentRoot(uri, contentLibraryRoot);
+  const segments = (rel ?? "").split("/").filter(Boolean);
+  if (!segments.length) return `other/${name.replace(/\//g, "-") || "Untitled"}`;
+  const first = normalizeSectionName(segments[0]);
+  const section = Object.entries(CONTENT_SECTIONS).find(([, names]) => (names as readonly string[]).includes(first));
+  if (segments.length > 1 && section) return [section[0], ...segments.slice(1)].join("/");
+  return ["content", ...segments].join("/");
+};
+
+export type ContentSyncRow = {
+  uri: string;
+  name: string;
+  type: string;
+  progressPercent: number;
+  isCompleted: number;
+  lastPosition: number | null;
+  totalUnits: number | null;
+  secondsSpent: number;
+  completedAt: string | null;
+  updatedAt: string;
+  /** Server id of the teacher or student, null when nobody was signed in. */
+  personId: number | null;
+};
+
+/**
+ * One entry per item and person: the offline and online copies, and every shared login on the
+ * device, are the same item to the server. `changedSince` limits which items come back, but their totals use every row,
+ * so pass all rows. Oldest change first, so the caller can move its cursor batch by batch.
+ */
+export const mergeContentRows = (
+  rows: ContentSyncRow[],
+  contentLibraryRoot: string | null | undefined,
+  changedSince: string | null
+): (ContentSyncRow & { path: string })[] => {
+  const byPath = new Map<string, ContentSyncRow & { path: string }>();
+  for (const row of rows) {
+    const path = getContentSyncPath(row.uri, contentLibraryRoot, row.name);
+    const key = `${row.personId ?? 0}|${path.toLowerCase()}`;
+    const seen = byPath.get(key);
+    if (!seen) {
+      byPath.set(key, { ...row, path });
+      continue;
+    }
+    const latest = row.updatedAt >= seen.updatedAt ? row : seen;
+    byPath.set(key, {
+      ...latest,
+      path: seen.path,
+      progressPercent: Math.max(seen.progressPercent, row.progressPercent),
+      isCompleted: Math.max(seen.isCompleted, row.isCompleted),
+      secondsSpent: seen.secondsSpent + row.secondsSpent,
+      completedAt: [seen.completedAt, row.completedAt].filter((v): v is string => !!v).sort()[0] ?? null,
+    });
+  }
+  return [...byPath.values()]
+    .filter((r) => changedSince === null || r.updatedAt >= changedSince)
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : a.updatedAt > b.updatedAt ? 1 : 0));
+};
+
+/**
  * Progress groups items by the first real folder they sit in, e.g. the board or class. The
  * tab folder (content, skills, DigitalLibrary…) is skipped, so offline and online items of the
  * same board land in the same group. Loose files and unknown locations go under "Other".
@@ -143,7 +215,7 @@ export const getTopFolderUnderContentRoot = (
   contentUri: string,
   contentLibraryRoot: string | null | undefined
 ): string => {
-  const rel = getOnlineRelativePath(contentUri) ?? getPathRelativeToContentRoot(contentUri, contentLibraryRoot);
+  const rel = getPaperRelativePath(contentUri) ?? getOnlineRelativePath(contentUri) ?? getPathRelativeToContentRoot(contentUri, contentLibraryRoot);
   if (rel === null) {
     return "Other";
   }

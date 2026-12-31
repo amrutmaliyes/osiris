@@ -9,17 +9,18 @@ import { Ionicons, MaterialIcon } from "@/components/ui/Icon";
 import { ThemedText } from "@/components/ui/ThemedText";
 import Modal from "@/components/ui/Modal";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
-import { trackProgressEvent } from "@/services/progressTracker";
+import { useViewingSession } from "@/hooks/useViewingSession";
+import { fileDisplayName } from "@/utils/fileDisplayName";
 import type { ProgressContentType } from "@/utils/database";
 import type { ChapterCategory } from "@/components/file-browser/categories";
 import type { FileItem } from "@/native/directory";
+import { AnnotationLayer } from "./AnnotationLayer";
 import { ChapterQuickAccess, type QuickAccessMode } from "./ChapterQuickAccess";
 import PdfViewer from "./PdfViewer";
 import QuizViewer from "./QuizViewer";
 import VideoPlayer from "./VideoPlayer";
 
 const MAX_RETRY_ATTEMPTS = 3;
-const MAX_SESSION_SECONDS = 3 * 60 * 60;
 
 export const MIME_TYPES: Record<string, string> = {
   mp4: "video/mp4", mov: "video/mp4", m4v: "video/mp4", mkv: "video/x-matroska", pdf: "application/pdf",
@@ -82,6 +83,13 @@ export default function FileViewer({
   const [quickMode, setQuickMode] = useState<QuickAccessMode>(null);
   const [chapterFile, setChapterFile] = useState<ViewerFile | null>(null);
   const [sideMax, setSideMax] = useState(false);
+  const [penOn, setPenOn] = useState(false);
+  // A new file opens with the pen off.
+  useEffect(() => setPenOn(false), [fileUri]);
+  // Which file's pages or questions are on screen; time spent loading, or on a file that fails, isn't counted.
+  const [shownUri, setShownUri] = useState("");
+  const onShown = useCallback(() => setShownUri(fileUri), [fileUri]);
+  const onPlayed = useViewingSession(visible, !!fileUri && shownUri === fileUri, userId, fileUri, contentName, contentType);
   const isSplitParent = !!resolveChapterFile && !!chapterCategories?.some((c) => SPLIT_PARENTS.includes(c.id) && c.files.some((f) => f.name === contentName));
   const closeSide = useCallback(() => { setChapterFile(null); setSideMax(false); }, []);
   // Focus moves into the full-window viewer (so Escape reaches it), stays there, and returns on close.
@@ -92,6 +100,7 @@ export default function FileViewer({
   useEffect(() => () => { if (decryptedPath) invoke("delete_decrypted_file", { path: decryptedPath }).catch(() => undefined); }, [decryptedPath]);
 
   const load = useCallback(async () => {
+    setShownUri("");
     if (!visible || !fileUri) return;
     // Videos decrypt inside the player (it shows its own "Preparing secure video..." state).
     if (isVideo) { setIsLoading(false); return; }
@@ -124,34 +133,6 @@ export default function FileViewer({
     return () => { mounted.current = false; };
   }, [load, retryCount]);
 
-  // One progress session per opened item: "opened" once, then on any exit (close, switching
-  // item, unmount) "closed" with the time the window was visible. Mobile's AppState → visibilityState.
-  const sessionMeta = useRef({ contentName, contentType });
-  sessionMeta.current = { contentName, contentType };
-  useEffect(() => {
-    if (!visible || !fileUri || !userId) return;
-    const meta = sessionMeta.current;
-    trackProgressEvent({ userId, contentUri: fileUri, contentName: meta.contentName, contentType: meta.contentType, eventType: "opened", sessions: 1 })
-      .catch((e) => console.warn("[FileViewer] open tracking failed", e));
-    let activeSince: number | null = document.visibilityState === "visible" ? Date.now() : null;
-    let activeMs = 0;
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") activeSince ??= Date.now();
-      else if (activeSince !== null) { activeMs += Date.now() - activeSince; activeSince = null; }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      if (activeSince !== null) activeMs += Date.now() - activeSince;
-      const { contentName: name, contentType: type } = sessionMeta.current;
-      trackProgressEvent({
-        userId, contentUri: fileUri, contentName: name, contentType: type, eventType: "closed",
-        // ponytail: a viewer left open and idle in a visible window still counts, capped at 3 h.
-        secondsSpent: Math.min(activeMs / 1000, MAX_SESSION_SECONDS),
-      }).catch((e) => console.warn("[FileViewer] close tracking failed", e));
-    };
-  }, [visible, fileUri, userId]);
-
   const handleClose = onClose;
 
   const handleRetry = () => {
@@ -173,22 +154,25 @@ export default function FileViewer({
   let body: React.ReactNode = null;
   if (isVideo) {
     body = (
-      <VideoPlayer source={fileUri} {...common} paused={paused || quickMode !== null} resizeMode={videoResizeMode}>
+      <VideoPlayer source={fileUri} {...common} onPlayed={onPlayed} paused={paused || quickMode !== null} resizeMode={videoResizeMode}>
         {quickAccess([contentName], (f) => setChapterFile(resolveChapterFile!(f)))}
       </VideoPlayer>
     );
-  } else if (resolvedMime === "application/xml") body = xmlContent !== null ? <QuizViewer xmlContent={xmlContent} {...common} /> : null;
+  } else if (resolvedMime === "application/xml") body = xmlContent !== null ? <QuizViewer xmlContent={xmlContent} {...common} onShown={onShown} /> : null;
   else if (decryptedPath && resolvedMime === "application/pdf") {
-    const pdf = <PdfViewer uri={convertFileSrc(decryptedPath)} {...common} />;
+    const pdf = <PdfViewer uri={convertFileSrc(decryptedPath)} {...common} onShown={onShown} />;
     if (!isSplitParent) body = pdf;
     else {
+      const sideLabel = { color: "#fff", fontSize: 12, fontWeight: 600 };
       const sideButtons = (
         <>
-          <button type="button" onClick={() => setSideMax((m) => !m)} aria-label={t(sideMax ? "quickAccess.restore" : "quickAccess.maximize")} className="flex hover:brightness-125">
+          <button type="button" onClick={() => setSideMax((m) => !m)} aria-label={t(sideMax ? "quickAccess.restore" : "quickAccess.maximize")} className="flex flex-row items-center hover:brightness-125" style={{ gap: 4 }}>
             <MaterialIcon name={sideMax ? "fullscreen-exit" : "fullscreen"} size={24} color="#fff" />
+            <span style={sideLabel}>{t(sideMax ? "quickAccess.restoreShort" : "quickAccess.maximize")}</span>
           </button>
-          <button type="button" onClick={closeSide} aria-label={t("quickAccess.close")} className="flex hover:brightness-125">
+          <button type="button" onClick={closeSide} aria-label={t("quickAccess.close")} className="flex flex-row items-center hover:brightness-125" style={{ gap: 4 }}>
             <MaterialIcon name="close" size={22} color="#fff" />
+            <span style={sideLabel}>{t("quickAccess.close")}</span>
           </button>
         </>
       );
@@ -200,7 +184,7 @@ export default function FileViewer({
             <div className="min-w-0" style={{ flex: 4, background: "#000" }}>
               {!sideMax && (
                 <div className="flex-row items-center" style={{ gap: 14, padding: "10px 12px", background: "#14161f" }}>
-                  <p className="min-w-0 flex-1 truncate" style={{ color: "#fff", fontSize: 14, fontWeight: 600 }}>{chapterFile.name.replace(/\.[^.]+$/, "")}</p>
+                  <p className="min-w-0 flex-1 truncate" style={{ color: "#fff", fontSize: 14, fontWeight: 600 }}>{fileDisplayName(chapterFile.name)}</p>
                   {sideButtons}
                 </div>
               )}
@@ -219,7 +203,7 @@ export default function FileViewer({
   else if (decryptedPath && resolvedMime.startsWith("image/")) {
     body = (
       <div className="h-full items-center justify-center" style={{ background: "#000", padding: 10 }}>
-        <img src={convertFileSrc(decryptedPath)} alt={contentName} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+        <img src={convertFileSrc(decryptedPath)} alt={contentName} onLoad={onShown} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
         <button type="button" onClick={handleClose} aria-label={t("video.goBack")} className="absolute flex flex-row items-center"
           style={{ top: 20, right: 20, background: "rgba(0,0,0,0.5)", borderRadius: 20, width: 40, height: 40, justifyContent: "center" }}>
           <Ionicons name="close" size={24} color="#fff" />
@@ -240,16 +224,20 @@ export default function FileViewer({
 
   return (
     <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={contentName} className="fixed inset-0 z-[1200] outline-none" style={{ animation: "viewer-in 250ms ease-out" }}
-      // Escape peels the quick-access panel first, then the split view's side pane, then closes.
+      // Escape leaves the pen first, then peels the quick-access panel, then the split view's side pane, then closes.
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;
         e.preventDefault();
-        if (quickMode) setQuickMode(null);
+        if (penOn) setPenOn(false);
+        else if (quickMode) setQuickMode(null);
         else if (chapterFile && isSplitParent) closeSide();
         else handleClose();
       }}>
       <style>{"@keyframes viewer-in{from{transform:translateY(100%)}to{transform:none}}"}</style>
-      {body}
+      {/* Quizzes are clicked through, not read off, so they get no pen. */}
+      {resolvedMime === "application/xml" ? body : (
+        <AnnotationLayer active={penOn} onActiveChange={setPenOn} buttonHidden={quickMode !== null || (!!chapterFile && !isSplitParent)}>{body}</AnnotationLayer>
+      )}
       {chapterFile && !isSplitParent && (
         <FileViewer visible fileUri={chapterFile.uri} fileName={chapterFile.name} mimeType={chapterFile.mimeType} userId={userId} onClose={() => setChapterFile(null)} />
       )}

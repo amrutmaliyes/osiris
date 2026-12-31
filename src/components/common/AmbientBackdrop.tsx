@@ -62,18 +62,28 @@ const ICON_PATHS: Record<IconKind, (c: string) => React.ReactNode> = {
   star: (c) => <path d="M12 2.5l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.7l7.1-.6L12 2.5Z" fill={c} />,
 };
 
+const SINE = "cubic-bezier(0.37,0,0.63,1)";
 // A triangle-wave loop: ease-in-out-sine, alternate, infinite.
-const loop = (name: string, ms: number, delay = 0) =>
-  `${name} ${ms}ms cubic-bezier(0.37,0,0.63,1) ${delay}ms infinite alternate both`;
+const loop = (name: string, ms: number) => `${name} ${ms}ms ${SINE} infinite alternate`;
+// Mobile's loops wait out their delay on every round, not just the first: wait, there, back.
+const DIM = "opacity: .55; transform: scale(.92)";
+const twinkle = (i: number) => {
+  const ms = 1700 + ((i * 421) % 1700), delay = (i * 313) % 2600, round = delay + 2 * ms;
+  return {
+    animation: `ab-twinkle-${i} ${round}ms ${SINE} infinite`,
+    keyframes: `@keyframes ab-twinkle-${i} { 0%, ${(100 * delay / round).toFixed(3)}%, 100% { ${DIM} } ${(100 * (delay + ms) / round).toFixed(3)}% { opacity: 1; transform: scale(1.08) } }`,
+  };
+};
+const TWINKLES = NODES.map((_, i) => twinkle(i));
 
 const KEYFRAMES = `
-@keyframes ab-twinkle { from { opacity: .55; transform: scale(.92) } to { opacity: 1; transform: scale(1.08) } }
 @keyframes ab-x { from { transform: translateX(calc(-1px * var(--r))) } to { transform: translateX(calc(1px * var(--r))) } }
-@keyframes ab-y { from { transform: translateY(calc(-.6px * var(--r))) } to { transform: translateY(calc(.6px * var(--r))) } }
+@keyframes ab-y { 0%, 20%, 100% { transform: translateY(calc(-.6px * var(--r))) } 60% { transform: translateY(calc(.6px * var(--r))) } }
 @keyframes ab-orb { from { transform: translate(calc(-1px * var(--r)), calc(.6px * var(--r))) } to { transform: translate(calc(1px * var(--r)), calc(-.6px * var(--r))) } }
 @keyframes ab-field { from { transform: translate(-14px, 8px) } to { transform: translate(14px, -8px) } }
-@media (prefers-reduced-motion: reduce) { .ab-root * { animation: none !important } }
-`;
+.ab-still * { animation-play-state: paused !important }
+@media (prefers-reduced-motion: reduce) { .ab-root * { animation-play-state: paused !important } }
+${TWINKLES.map((t) => t.keyframes).join("\n")}`;
 
 const SHOOTING = [
   { id: "a", delay: 3000, cycle: 13000, from: { x: -0.06, y: 0.08 }, to: { x: 0.5, y: 0.42 } },
@@ -81,18 +91,18 @@ const SHOOTING = [
 ];
 const FLIGHT_MS = 1100;
 
-export default function AmbientBackdrop() {
+export default function AmbientBackdrop({ animationEnabled = true }: { animationEnabled?: boolean }) {
   const { colors, isDark } = useTheme();
   const linkColor = isDark ? `${colors.primaryLight}55` : `${colors.secondary}55`;
   const tone = (t: Tone) => colors[t];
 
   return (
-    <div className="ab-root pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div className={`ab-root pointer-events-none absolute inset-0 overflow-hidden ${animationEnabled ? "" : "ab-still"}`} aria-hidden="true">
       <style>{KEYFRAMES + SHOOTING.map((s) => {
-        // One flight per cycle: travel in FLIGHT_MS, then stay hidden until the cycle ends.
+        // Opacity follows the eased flight (12% and 82% of the way). One flight per cycle: travel in FLIGHT_MS, then stay hidden until the cycle ends.
         const end = ((FLIGHT_MS / s.cycle) * 100).toFixed(2);
         return `@keyframes ab-shoot-${s.id} { 0% { opacity: 0; transform: translate(calc(var(--app-w) * ${s.from.x}), calc(var(--app-h) * ${s.from.y})) rotate(var(--a)) }
-          ${(+end * 0.12).toFixed(2)}% { opacity: 1 } ${(+end * 0.82).toFixed(2)}% { opacity: 1 }
+          ${(+end * 0.062).toFixed(2)}% { opacity: 1 } ${(+end * 0.576).toFixed(2)}% { opacity: 1 }
           ${end}% { opacity: 0; transform: translate(calc(var(--app-w) * ${s.to.x}), calc(var(--app-h) * ${s.to.y})) rotate(var(--a)) }
           100% { opacity: 0; transform: translate(calc(var(--app-w) * ${s.to.x}), calc(var(--app-h) * ${s.to.y})) rotate(var(--a)) } }`;
       }).join("\n")}</style>
@@ -112,8 +122,8 @@ export default function AmbientBackdrop() {
           const orbitMs = 3600 + ((i * 577) % 2600);
           return (
             <div key={i} className="absolute" style={{ left: `${n.x}%`, top: `${n.y}%`, ["--r" as string]: 5 + (i % 4) * 2, animation: loop("ab-x", orbitMs) }}>
-              <div style={{ animation: loop("ab-y", orbitMs, orbitMs / 2) }}>
-                <svg width={n.size} height={n.size} viewBox="0 0 24 24" style={{ display: "block", animation: loop("ab-twinkle", 1700 + ((i * 421) % 1700), (i * 313) % 2600) }}>
+              <div style={{ animation: `ab-y ${orbitMs * 2.5}ms ${SINE} infinite` }}>
+                <svg width={n.size} height={n.size} viewBox="0 0 24 24" style={{ display: "block", animation: TWINKLES[i].animation }}>
                   {ICON_PATHS[n.icon](`${tone(n.tone)}${isDark ? "D0" : "A8"}`)}
                 </svg>
               </div>

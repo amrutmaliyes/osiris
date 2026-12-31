@@ -2,19 +2,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { save } from "@tauri-apps/plugin-dialog";
 import { useLocation } from "react-router-dom";
 import AmbientBackdrop from "@/components/common/AmbientBackdrop";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
 import { Ionicons } from "@/components/ui/Icon";
 import { useAppTheme } from "@/contexts/ThemeContext";
-import { Alert } from "@/platform/alert";
+import { appAlert } from "@/platform/alert";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import SyncDialog from "@/components/progress/SyncDialog";
+import { getLastProgressSync, syncProgressNow, useSyncPercent } from "@/services/progressSync";
 import { fetchProgressDashboard } from "@/services/progressTracker";
 import { getCurrentUserId, getCurrentUserInfo } from "@/utils/currentUser";
 import type { ContinueLearningItem, ProgressBreakdown, ProgressContentType, ProgressDashboardData, RecentActivityItem } from "@/utils/database";
+import { countUnsentActivity, getActivationData } from "@/utils/database";
+import { fileDisplayName } from "@/utils/fileDisplayName";
+import { savePdfsToUserFolder, sharePdf } from "@/utils/saveToFolder";
 import { getTopFolderUnderContentRoot } from "@/utils/contentFolder";
 import { logger } from "@/utils/logger";
+import { formatDateTime } from "@/utils/formatDate";
 
 const emptyDashboard: ProgressDashboardData = {
   summary: {
@@ -30,6 +35,8 @@ const emptyDashboard: ProgressDashboardData = {
   recentActivity: [],
   contentLibraryRoot: null,
 };
+
+const SYNC_BLOCKS_FOR_MS = 3 * 60 * 1000;
 
 const escapeHtml = (value: string): string =>
   value
@@ -67,10 +74,23 @@ interface ReportLabels {
   no: string;
   notAvailable: string;
   generated: string;
+  school: string;
+  address: string;
+  contactNumber: string;
+  deviceId: string;
+}
+
+/** Who the report is for: the school, and the device it was recorded on (reports are per device ID). */
+interface ReportIdentity {
+  school: string;
+  address: string;
+  contactNumber: string;
+  deviceId: string;
 }
 
 interface ProgressReportInput {
   studentName: string;
+  identity: ReportIdentity;
   scopeLabel: string;
   heroMetrics: { minutes: number; completed: number; subtitle: string };
   streakDays: number;
@@ -87,6 +107,7 @@ interface ProgressReportInput {
 const buildProgressReportHtml = (input: ProgressReportInput): string => {
   const {
     studentName,
+    identity,
     scopeLabel,
     heroMetrics,
     streakDays,
@@ -100,14 +121,14 @@ const buildProgressReportHtml = (input: ProgressReportInput): string => {
     labels,
   } = input;
 
-  const generatedAt = new Date().toLocaleString();
+  const generatedAt = formatDateTime(new Date());
 
   const continueLearningRows = continueLearning.length
     ? continueLearning
         .map(
           (item) => `
         <tr>
-          <td>${escapeHtml(item.contentName)}</td>
+          <td>${escapeHtml(fileDisplayName(item.contentName))}</td>
           <td>${contentTypeLabel[item.contentType]}</td>
           <td>${Math.round(item.progressPercent)}%</td>
           <td>${item.isCompleted ? labels.yes : labels.no}</td>
@@ -149,7 +170,7 @@ const buildProgressReportHtml = (input: ProgressReportInput): string => {
         .map(
           (activity) => `
         <tr>
-          <td>${escapeHtml(activity.contentName)}</td>
+          <td>${escapeHtml(fileDisplayName(activity.contentName))}</td>
           <td>${contentTypeLabel[activity.contentType]}</td>
           <td>${eventTypeLabel[activity.eventType] || escapeHtml(activity.eventType)}</td>
           <td>${activity.createdAt ? escapeHtml(activity.createdAt.split(' ')[0]) : ''}</td>
@@ -179,12 +200,27 @@ const buildProgressReportHtml = (input: ProgressReportInput): string => {
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
   th { color: #666; font-weight: 600; background: #fafafa; }
   td.empty { color: #999; text-align: center; padding: 12px; }
+  .identity { display: flex; flex-wrap: wrap; border: 1px solid #eee; border-radius: 10px; padding: 10px 12px; margin-bottom: 20px; }
+  .identity div { width: 50%; padding: 4px 8px 4px 0; }
+  .identity dt { color: #888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .identity dd { margin: 1px 0 0; font-size: 13px; font-weight: 600; }
 </style>
 </head>
 <body>
   <h1>${escapeHtml(labels.title)}</h1>
   <p class="subtitle">${escapeHtml(studentName)} — ${escapeHtml(scopeLabel)} — ${escapeHtml(heroMetrics.subtitle)}</p>
   <p class="meta">${escapeHtml(labels.generated)} ${escapeHtml(generatedAt)}</p>
+
+  <dl class="identity">
+    ${[
+      [labels.school, identity.school],
+      [labels.address, identity.address],
+      [labels.contactNumber, identity.contactNumber],
+      [labels.deviceId, identity.deviceId],
+    ]
+      .map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value || labels.notAvailable)}</dd></div>`)
+      .join('')}
+  </dl>
 
   <div class="metrics">
     <div class="metric"><div class="value">${heroMetrics.minutes}</div><div class="label">${escapeHtml(labels.minutes)}</div></div>
@@ -221,6 +257,7 @@ const buildProgressReportHtml = (input: ProgressReportInput): string => {
 };
 
 
+
 /** Desktop equivalent of expo-print + share sheet: the report in its own window with the system print dialog (Save as PDF). */
 const printHtml = (html: string, title: string) => invoke<void>("print_html", { html, title });
 
@@ -240,7 +277,7 @@ export default function Progress() {
 
   const contentTypeLabel = useMemo<Record<ProgressContentType, string>>(() => ({
     video: t("contentTypeLabels.video"), pdf: t("contentTypeLabels.pdf"), quiz: t("contentTypeLabels.quiz"),
-    image: t("contentTypeLabels.image"), other: t("contentTypeLabels.other"),
+    image: t("contentTypeLabels.image"), paper: t("contentTypeLabels.paper"), other: t("contentTypeLabels.other"),
   }), [t]);
   const eventTypeLabel = useMemo<Record<string, string>>(() => Object.fromEntries(
     ["opened", "checkpoint", "completed", "closed", "quiz_answer", "quiz_completed", "error"].map((k) => [k, t(`eventTypeLabels.${k}`)])
@@ -331,12 +368,17 @@ export default function Progress() {
     setIsExportMenuOpen(false);
     setIsExporting(true);
     try {
-      const userInfo = await getCurrentUserInfo();
+      const [userInfo, activation] = await Promise.all([getCurrentUserInfo(), getActivationData()]);
       const labelKeys = ["title", "defaultStudentName", "minutes", "completed", "sessions7d", "dayStreak", "continueLearningTitle", "columnContent", "columnType",
         "columnProgress", "columnCompleted", "noEngagement", "byContentTypeTitle", "columnDone", "columnAvgProgress", "byFolderTitle", "columnFolder",
-        "columnTimeSpent", "columnLastActivity", "noFolderActivity", "recentActivityTitle", "columnAction", "columnDate", "noRecentActivity", "yes", "no", "notAvailable", "generated"] as const;
+        "columnTimeSpent", "columnLastActivity", "noFolderActivity", "recentActivityTitle", "columnAction", "columnDate", "noRecentActivity", "yes", "no", "notAvailable", "generated",
+        "school", "address", "contactNumber", "deviceId"] as const;
       const html = buildProgressReportHtml({
         studentName: userInfo?.name || userInfo?.username || t("report.defaultStudentName"),
+        identity: {
+          school: activation?.institutionName ?? "", address: activation?.address ?? "",
+          contactNumber: activation?.contactNo ?? "", deviceId: activation?.deviceId ?? "",
+        },
         scopeLabel: selectedClass === "All" ? t("folderFilter.all") : selectedClass,
         heroMetrics, streakDays: dashboard.summary.streakDays, sessions7d: dashboard.summary.sessions7d,
         continueLearning: filteredContinueLearning, breakdown: filteredBreakdown, classBreakdown: dashboard.classBreakdown,
@@ -353,24 +395,52 @@ export default function Progress() {
       }
 
       if (action === "download") {
-        // ponytail: no PDF renderer on desktop, so download saves the report HTML; Save as PDF lives in share/print.
-        const path = await save({ title: t("export.menuTitle"), defaultPath: `${baseName}.html`, filters: [{ name: "HTML", extensions: ["html"] }] });
-        if (path) {
-          await invoke("write_text_file", { path, contents: html });
+        if (await savePdfsToUserFolder([{ name: baseName, html }])) {
           logger.info("Progress report downloaded", { scope: selectedClass });
-          Alert.alert(t("export.downloaded"));
+          appAlert.success(t("export.downloaded"));
         }
         return;
       }
 
-      // Desktop "share": the report in its own window with the system print dialog (Save as PDF).
-      await printHtml(html, baseName);
+      await sharePdf(baseName, html);
       logger.info("Progress report exported to PDF", { scope: selectedClass });
     } catch (e) {
       logger.error("Progress report export failed", { action, message: e instanceof Error ? e.message : String(e) });
-      Alert.alert(t("export.failedTitle"), t("export.failedMessage"));
+      appAlert.error(t("export.failedTitle"), t("export.failedMessage"));
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const [lastSynced, setLastSynced] = useState<string | null>(null);
+  const [unsent, setUnsent] = useState(0);
+  const syncPercent = useSyncPercent();
+  const isSyncing = syncPercent !== null;
+  const [syncInBackground, setSyncInBackground] = useState(false);
+  const loadSyncState = useCallback(async () => {
+    const [synced, waiting] = await Promise.all([getLastProgressSync(), countUnsentActivity()]);
+    setLastSynced(synced);
+    setUnsent(waiting);
+  }, []);
+  useEffect(() => { void loadSyncState(); }, [loadSyncState, focusKey]);
+
+  const syncPressed = useRef(false);
+  const onSync = async () => {
+    if (syncPressed.current) return; // a double click would show the result twice
+    syncPressed.current = true;
+    try {
+      // A long sync gives the app back; it carries on for as long as the app stays open.
+      const release = setTimeout(() => setSyncInBackground(true), SYNC_BLOCKS_FOR_MS);
+      const result = await syncProgressNow();
+      clearTimeout(release);
+      setSyncInBackground(false);
+      await loadSyncState();
+      if (result.status === "synced") appAlert.success(t("sync.doneTitle"), t("sync.doneMessage"));
+      else if (result.status === "failed") appAlert.error(t("sync.failedTitle"), t("sync.failedMessage"));
+      else if (result.reason === "offline") appAlert.error(t("sync.offlineTitle"), t("sync.offlineMessage"));
+      else appAlert.error(t("sync.failedTitle"), t("sync.notActivated"));
+    } finally {
+      syncPressed.current = false;
     }
   };
 
@@ -422,6 +492,23 @@ export default function Progress() {
           </div>
         </section>
 
+        <section style={card}>
+          <h2 style={title}>{t("sync.title")}</h2>
+          <p style={hint}>{t("sync.hint")}</p>
+          <p style={hint}>
+            {unsent ? t("sync.waiting", { count: unsent }) : t("sync.allSent")}
+            {" · "}
+            {lastSynced ? t("sync.lastSynced", { time: formatDateTime(lastSynced) }) : t("sync.neverSynced")}
+          </p>
+          <button type="button" onClick={() => void onSync()} disabled={isSyncing} aria-busy={isSyncing || undefined}
+            className="flex flex-row items-center justify-center enabled:hover:brightness-110" style={{ gap: 8, minHeight: 48, borderRadius: 10, background: colors.primary }}>
+            {isSyncing ? <ActivityIndicator color={colors.background} /> : <Ionicons name="sync-outline" size={20} color={colors.background} />}
+            <span style={{ color: colors.background, fontSize: 16, fontWeight: 700 }}>{isSyncing ? `${t("sync.syncing")} ${syncPercent}%` : t("sync.button")}</span>
+          </button>
+          {syncInBackground && <p style={{ ...hint, marginTop: 10, marginBottom: 0 }}>{t("sync.inBackground")}</p>}
+          <SyncDialog visible={isSyncing && !syncInBackground} percent={syncPercent ?? 0} />
+        </section>
+
         {error ? <div role="alert" style={card}><p style={{ color: colors.error, fontSize: 13 }}>{error}</p></div> : null}
 
         <section style={card}>
@@ -453,7 +540,7 @@ export default function Progress() {
           {filteredContinueLearning.length === 0 ? <p style={empty}>{t("continueLearning.empty")}</p> : filteredContinueLearning.slice(0, 6).map((item) => (
             <div key={item.contentUri} style={{ marginBottom: 10 }}>
               <div className="flex-row items-center justify-between" style={{ gap: 8, marginBottom: 4 }}>
-                <p className="flex-1" style={{ ...ellipsis, color: colors.text, fontWeight: 600 }}>{item.contentName}</p>
+                <p className="flex-1" style={{ ...ellipsis, color: colors.text, fontWeight: 600 }}>{fileDisplayName(item.contentName)}</p>
                 <p style={meta}>{contentTypeLabel[item.contentType]}</p>
               </div>
               <div className="overflow-hidden" role="progressbar" aria-label={item.contentName} aria-valuenow={Math.round(item.progressPercent)} style={{ height: 8, borderRadius: 8, background: `${colors.border}88` }}>
@@ -495,7 +582,7 @@ export default function Progress() {
           <p style={hint}>{t("recentActivity.description")}</p>
           {filteredRecentActivity.length === 0 ? <p style={empty}>{t("recentActivity.empty")}</p> : filteredRecentActivity.slice(0, 6).map((a, i) => (
             <div key={`${a.contentUri}-${a.createdAt}-${i}`} style={{ marginBottom: 10 }}>
-              <p style={{ ...ellipsis, color: colors.text, fontWeight: 600 }}>{a.contentName}</p>
+              <p style={{ ...ellipsis, color: colors.text, fontWeight: 600 }}>{fileDisplayName(a.contentName)}</p>
               <p style={{ ...meta, marginTop: 2 }}>{a.isCompleted && a.eventType !== "error" ? eventTypeLabel.completed : eventTypeLabel[a.eventType] || a.eventType} - {contentTypeLabel[a.contentType]}
                 {a.isCompleted || a.eventType === "error" ? "" : ` - ${t("recentActivity.percentDone", { percent: Math.round(a.progressPercent) })}`}</p>
             </div>

@@ -1,3 +1,5 @@
+import { formatDateTime } from './formatDate';
+
 declare const __BUILD_INFO__: { version: string; commit: string; dirty: boolean; builtAt: string | null };
 
 export interface BuildInfo {
@@ -15,17 +17,11 @@ export interface BuildInfo {
 
 export const getBuildInfo = (): BuildInfo => ({ buildNumber: "unknown", ...__BUILD_INFO__ });
 
-/** e.g. "1.0.0 (a1b2c3d+, build 2026-08-24 18:21)" */
+/** e.g. "1.0.0 (a1b2c3d+, built 24-08-2026, 6:21 PM)" */
 export const formatBuildLabel = (info: BuildInfo): string => {
   const commitPart = info.commit === 'unknown' ? info.commit : `${info.commit}${info.dirty ? '+' : ''}`;
   const datePart = info.builtAt
-    ? new Date(info.builtAt).toLocaleString(undefined, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+    ? formatDateTime(info.builtAt)
     : 'unknown';
   return `${info.version} (${commitPart}, built ${datePart})`;
 };

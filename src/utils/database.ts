@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import * as SQLite from "@/platform/sqlite";
-import { getTopFolderUnderContentRoot, sortFolderLabels } from "./contentFolder";
+import { getTopFolderUnderContentRoot, sortFolderLabels, type ContentSyncRow } from "./contentFolder";
 import { logger } from "./logger";
+import { COMPLETE_AT, markSeen, seenPercent, type SeenPart } from "./viewing";
 
 class DatabaseError extends Error {
   code: string;
@@ -49,6 +50,8 @@ export interface ActivationData {
   head_of_institution?: string;
   contact_no?: string;
   contactNo?: string;
+  /** School address; optional, older activations don't have one. */
+  address?: string;
   serial_key?: string;
   serialKey?: string;
   activation_code?: string;
@@ -89,7 +92,7 @@ export interface ContentPath {
   updatedAt: string;
 }
 
-export type ProgressContentType = "video" | "pdf" | "quiz" | "image" | "other";
+export type ProgressContentType = "video" | "pdf" | "quiz" | "image" | "paper" | "other";
 
 export interface ContentProgressInput {
   userId: number;
@@ -100,8 +103,10 @@ export interface ContentProgressInput {
   lastPosition?: number;
   totalUnits?: number;
   isCompleted?: boolean;
-  /** Foreground time spent in this item, added to its total. */
+  /** Active time spent in this item, added to its total. */
   addSeconds?: number;
+  /** A part that was really seen. Progress and completion follow from all parts seen so far. */
+  seen?: SeenPart;
 }
 
 export interface DailyProgressInput {
@@ -120,6 +125,10 @@ export interface RecentActivityInput {
   contentType: ProgressContentType;
   eventType: string;
   eventValue?: number;
+  secondsSpent?: number;
+  totalUnits?: number;
+  /** Extra facts for the server, stored as JSON: the question and answer of a quiz_answer. */
+  detail?: Record<string, unknown>;
 }
 
 export interface ContinueLearningItem {
@@ -222,6 +231,7 @@ export const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
         const connection = await SQLite.openDatabaseAsync(DATABASE_NAME);
         await connection.execAsync("PRAGMA journal_mode = WAL");
         await connection.execAsync("PRAGMA foreign_keys = ON");
+        await connection.execAsync("PRAGMA busy_timeout = 5000");
         db = connection;
         logger.info('Database connection established successfully');
         return connection;
@@ -372,6 +382,12 @@ const initializeDatabase = async (): Promise<boolean> => {
         )
       `);
 
+      // Added after release: school address for the usage report.
+      const activationColumns = await conn.getAllAsync<{ name: string }>("PRAGMA table_info(activation)");
+      if (!activationColumns.some((c) => c.name === "address")) {
+        await conn.execAsync("ALTER TABLE activation ADD COLUMN address TEXT");
+      }
+
       // Create partner details table
       await conn.execAsync(`
         CREATE TABLE IF NOT EXISTS partner_details (
@@ -438,6 +454,10 @@ const initializeDatabase = async (): Promise<boolean> => {
       if (!progressColumns.some((c) => c.name === "time_spent_seconds")) {
         await conn.execAsync("ALTER TABLE user_content_progress ADD COLUMN time_spent_seconds REAL DEFAULT 0");
       }
+      // Added after release: which parts were really seen (see utils/viewing.ts).
+      if (!progressColumns.some((c) => c.name === "seen_map")) {
+        await conn.execAsync("ALTER TABLE user_content_progress ADD COLUMN seen_map TEXT");
+      }
 
       await conn.execAsync(`
         CREATE TABLE IF NOT EXISTS user_daily_progress (
@@ -469,6 +489,14 @@ const initializeDatabase = async (): Promise<boolean> => {
           FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
         )
       `);
+
+      // Added after release, for the school progress API: time per visit and quiz length.
+      const activityColumns = await conn.getAllAsync<{ name: string }>("PRAGMA table_info(user_recent_activity)");
+      for (const [column, type] of [["seconds_spent", "REAL"], ["total_units", "REAL"], ["detail", "TEXT"]]) {
+        if (!activityColumns.some((c) => c.name === column)) {
+          await conn.execAsync(`ALTER TABLE user_recent_activity ADD COLUMN ${column} ${type}`);
+        }
+      }
 
       await conn.execAsync(`
         CREATE TABLE IF NOT EXISTS catalog_syllabi (
@@ -537,8 +565,8 @@ export const saveActivationData = async (
   return withTransaction(async (db) => {
     try {
       // First, check if there's existing activation data
-      const existingData = await db.getFirstAsync<{ id: number }>(
-        "SELECT id FROM activation LIMIT 1"
+      const existingData = await db.getFirstAsync<{ id: number; activationCode: string }>(
+        "SELECT id, activation_code AS activationCode FROM activation LIMIT 1"
       );
       logger.debug('Existing activation data check', { exists: !!existingData });
 
@@ -550,9 +578,25 @@ export const saveActivationData = async (
         serialKey: data.serialKey || "",
         activationCode: data.activationCode,
         deviceId: data.deviceId || "",
+        // undefined keeps the stored address: most callers don't know it.
+        address: data.address === undefined ? null : data.address.trim(),
         isActive: data.isActive !== undefined ? data.isActive : true,
       };
       logger.debug('Processed activation data:', activationData);
+
+      // Moved to another school's key: what was done under the old one must never sync to the new school.
+      // ponytail: an item opened under both keys still carries its old time; per-key rows if that matters.
+      if (existingData && existingData.activationCode !== activationData.activationCode) {
+        await db.runAsync(
+          `INSERT OR REPLACE INTO settings (key, value)
+           SELECT ?, CAST(COALESCE(MAX(id), 0) AS TEXT) FROM user_recent_activity`,
+          [PROGRESS_EVENT_CURSOR]
+        );
+        await db.runAsync(
+          "INSERT OR REPLACE INTO settings (key, value) VALUES (?, datetime('now', '+1 second'))",
+          [PROGRESS_CONTENT_FLOOR]
+        );
+      }
 
       if (existingData) {
         // Update existing activation
@@ -564,6 +608,7 @@ export const saveActivationData = async (
                serial_key = ?, 
                activation_code = ?, 
                device_id = ?, 
+               address = COALESCE(?, address),
                is_active = ?,
                updated_at = CURRENT_TIMESTAMP 
            WHERE id = ?`,
@@ -574,6 +619,7 @@ export const saveActivationData = async (
             activationData.serialKey,
             activationData.activationCode,
             activationData.deviceId,
+            activationData.address,
             activationData.isActive ? 1 : 0,
             existingData.id,
           ]
@@ -582,8 +628,8 @@ export const saveActivationData = async (
         // Insert new activation
         const result = await db.runAsync(
           `INSERT INTO activation 
-           (institution_name, head_of_institution, contact_no, serial_key, activation_code, device_id, is_active)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+           (institution_name, head_of_institution, contact_no, serial_key, activation_code, device_id, address, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             activationData.institutionName,
             activationData.headOfInstitution,
@@ -591,6 +637,7 @@ export const saveActivationData = async (
             activationData.serialKey,
             activationData.activationCode,
             activationData.deviceId,
+            activationData.address,
             activationData.isActive ? 1 : 0,
           ]
         );
@@ -751,6 +798,7 @@ export const getActivationData = async (): Promise<ActivationData | null> => {
         institution_name AS institutionName,
         head_of_institution AS headOfInstitution,
         contact_no      AS contactNo,
+        address,
         serial_key      AS serialKey,
         is_active       AS isActive,
         created_at      AS activatedAt,
@@ -824,25 +872,25 @@ const getCurrentDateKey = (date = new Date()): string => {
  */
 export const upsertUserContentProgress = async (
   input: ContentProgressInput
-): Promise<{ newlyCompleted: boolean } | null> => {
+): Promise<{ newlyCompleted: boolean; progressPercent: number } | null> => {
   return withTransaction(async (db) => {
     try {
-      const clampedProgress = typeof input.progressPercent === "number"
-        ? Math.max(0, Math.min(100, input.progressPercent))
-        : null;
-      const completes = input.isCompleted === true || clampedProgress === 100;
-      const existing = await db.getFirstAsync<{ isCompleted: number }>(
-        "SELECT is_completed AS isCompleted FROM user_content_progress WHERE user_id = ? AND content_uri = ?",
+      const existing = await db.getFirstAsync<{ isCompleted: number; progressPercent: number; seenMap: string | null }>(
+        "SELECT is_completed AS isCompleted, progress_percent AS progressPercent, seen_map AS seenMap FROM user_content_progress WHERE user_id = ? AND content_uri = ?",
         [input.userId, input.contentUri]
       );
+      const seenMap = input.seen ? markSeen(existing?.seenMap, input.seen) : null;
+      const progress = seenMap ? seenPercent(seenMap) : input.progressPercent;
+      const clampedProgress = typeof progress === "number" ? Math.max(0, Math.min(100, progress)) : null;
+      const completes = input.isCompleted === true || (clampedProgress ?? 0) >= (seenMap ? COMPLETE_AT : 100);
 
       await db.runAsync(
         `INSERT INTO user_content_progress (
           user_id, content_uri, content_name, content_type,
           last_position, total_units, progress_percent, is_completed,
-          last_opened_at, last_updated_at, completed_at, time_spent_seconds
+          last_opened_at, last_updated_at, completed_at, time_spent_seconds, seen_map
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?, ?)
         ON CONFLICT(user_id, content_uri) DO UPDATE SET
           content_name = excluded.content_name,
           content_type = excluded.content_type,
@@ -853,7 +901,8 @@ export const upsertUserContentProgress = async (
           last_opened_at = CURRENT_TIMESTAMP,
           last_updated_at = CURRENT_TIMESTAMP,
           completed_at = COALESCE(user_content_progress.completed_at, excluded.completed_at),
-          time_spent_seconds = COALESCE(user_content_progress.time_spent_seconds, 0) + excluded.time_spent_seconds`,
+          time_spent_seconds = COALESCE(user_content_progress.time_spent_seconds, 0) + excluded.time_spent_seconds,
+          seen_map = COALESCE(excluded.seen_map, user_content_progress.seen_map)`,
         [
           input.userId,
           input.contentUri,
@@ -865,9 +914,13 @@ export const upsertUserContentProgress = async (
           completes ? 1 : 0,
           completes ? new Date().toISOString() : null,
           Math.max(0, input.addSeconds ?? 0),
+          seenMap,
         ]
       );
-      return { newlyCompleted: completes && !existing?.isCompleted };
+      return {
+        newlyCompleted: completes && !existing?.isCompleted,
+        progressPercent: Math.max(existing?.progressPercent ?? 0, completes ? 100 : clampedProgress ?? 0),
+      };
     } catch (error) {
       logger.error("Failed to upsert user content progress", {
         userId: input.userId,
@@ -919,6 +972,12 @@ export const incrementUserDailyProgress = async (
   }, "incrementUserDailyProgress");
 };
 
+/** Setting: last activity row the server has. */
+const SENT_EVENTS = "('opened', 'closed', 'completed', 'quiz_answer', 'quiz_completed')";
+export const PROGRESS_EVENT_CURSOR = "progress_event_cursor";
+/** Setting: items last touched before this time belong to an earlier activation key. */
+export const PROGRESS_CONTENT_FLOOR = "progress_content_floor";
+
 /** Events worth a line in Recent Activity; checkpoints, closes and single quiz answers are noise. */
 export const MEANINGFUL_ACTIVITY = ["opened", "completed", "quiz_completed", "error"];
 
@@ -929,8 +988,8 @@ export const addUserRecentActivity = async (
     try {
       await db.runAsync(
         `INSERT INTO user_recent_activity (
-          user_id, content_uri, content_name, content_type, event_type, event_value
-        ) VALUES (?, ?, ?, ?, ?, ?)`,
+          user_id, content_uri, content_name, content_type, event_type, event_value, seconds_spent, total_units, detail
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           input.userId,
           input.contentUri,
@@ -938,9 +997,14 @@ export const addUserRecentActivity = async (
           input.contentType,
           input.eventType,
           input.eventValue ?? 0,
+          input.secondsSpent ?? null,
+          input.totalUnits ?? null,
+          input.detail ? JSON.stringify(input.detail) : null,
         ]
       );
 
+      // Keep the latest 200, plus whatever the server hasn't received yet (sync is a button,
+      // so that can be months; the 100000 only stops a device that is never synced from filling up).
       await db.runAsync(
         `DELETE FROM user_recent_activity
          WHERE user_id = ?
@@ -949,8 +1013,10 @@ export const addUserRecentActivity = async (
              WHERE user_id = ?
              ORDER BY created_at DESC
              LIMIT 200
-           )`,
-        [input.userId, input.userId]
+           )
+           AND (id <= CAST(COALESCE((SELECT value FROM settings WHERE key = ?), '0') AS INTEGER)
+             OR id <= (SELECT MAX(id) FROM user_recent_activity) - 100000)`,
+        [input.userId, input.userId, PROGRESS_EVENT_CURSOR]
       );
 
       return true;
@@ -1135,6 +1201,7 @@ export const getUserProgressDashboard = async (
       [userId]
     );
 
+    // Assessment papers are only read, so they have no progress; they show in Recent Activity.
     const continueLearning = await database.getAllAsync<ContinueLearningItem>(
       `SELECT
         content_uri AS contentUri,
@@ -1147,7 +1214,7 @@ export const getUserProgressDashboard = async (
         last_opened_at AS lastOpenedAt,
         last_updated_at AS lastUpdatedAt
        FROM user_content_progress
-       WHERE user_id = ?
+       WHERE user_id = ? AND content_type <> 'paper'
        ORDER BY is_completed ASC, last_updated_at DESC
        LIMIT 12`,
       [userId]
@@ -1160,7 +1227,7 @@ export const getUserProgressDashboard = async (
         SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS completedCount,
         ROUND(AVG(progress_percent), 1) AS averageProgress
        FROM user_content_progress
-       WHERE user_id = ?
+       WHERE user_id = ? AND content_type <> 'paper'
        GROUP BY content_type
        ORDER BY itemCount DESC`,
       [userId]
@@ -1176,7 +1243,7 @@ export const getUserProgressDashboard = async (
         last_updated_at AS lastUpdatedAt,
         COALESCE(time_spent_seconds, 0) AS timeSpentSeconds
        FROM user_content_progress
-       WHERE user_id = ?`,
+       WHERE user_id = ? AND content_type <> 'paper'`,
       [userId]
     );
 
@@ -1564,4 +1631,113 @@ export const hasContentPath = async (): Promise<boolean> => {
     logger.error('Error checking for content path', { error: errorMessage });
     return false;
   }
+};
+
+export const getSetting = async (key: string): Promise<string | null> =>
+  (await getFirst<{ value: string }>("SELECT value FROM settings WHERE key = ?", key))?.value ?? null;
+
+export const setSetting = async (key: string, value: string): Promise<void> => {
+  const conn = await getDatabase();
+  await conn.runAsync(
+    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP",
+    key,
+    value
+  );
+};
+
+export type DailyUsageTotals = {
+  date: string;
+  minutesWatched: number;
+  minutesRead: number;
+  quizQuestionsAnswered: number;
+  completedItems: number;
+  sessions: number;
+  /** Latest change to any user's row for this date (SQLite UTC "YYYY-MM-DD HH:MM:SS"). */
+  updatedAt: string;
+};
+
+/**
+ * Whole-device usage per day (summed over users), for days touched at or after
+ * `changedSince` — or every day when null. Inclusive, so a row written in the same
+ * second as the last sync is resent rather than missed; the server overwrites per day.
+ */
+export const getDailyUsageChangedSince = async (changedSince: string | null): Promise<DailyUsageTotals[]> => {
+  await openDatabase();
+  const conn = await getDatabase();
+  return conn.getAllAsync<DailyUsageTotals>(
+    `SELECT date_key AS date,
+            SUM(minutes_watched) AS minutesWatched, SUM(minutes_read) AS minutesRead,
+            SUM(quiz_questions_answered) AS quizQuestionsAnswered, SUM(completed_items) AS completedItems,
+            SUM(sessions) AS sessions, MAX(updated_at) AS updatedAt
+     FROM user_daily_progress
+     GROUP BY date_key
+     HAVING ? IS NULL OR MAX(updated_at) >= ?
+     ORDER BY date_key`,
+    changedSince,
+    changedSince
+  );
+};
+
+/**
+ * A teacher or student who signs in on this shared device gets their own row in users, named
+ * "person:<server id>", so all progress is kept apart per person like for any other login.
+ */
+export const personUsername = (personId: number) => `person:${personId}`;
+const PERSON_ID = "CASE WHEN u.username LIKE 'person:%' THEN CAST(SUBSTR(u.username, 8) AS INTEGER) END";
+
+/** Every item this activation key has touched (see PROGRESS_CONTENT_FLOOR), for every login on the device. */
+export const getContentProgressRows = async (): Promise<ContentSyncRow[]> => {
+  await openDatabase();
+  const conn = await getDatabase();
+  const floor = await getSetting(PROGRESS_CONTENT_FLOOR);
+  return conn.getAllAsync<ContentSyncRow>(
+    `SELECT content_uri AS uri, content_name AS name, content_type AS type,
+            progress_percent AS progressPercent, is_completed AS isCompleted,
+            last_position AS lastPosition, total_units AS totalUnits,
+            COALESCE(time_spent_seconds, 0) AS secondsSpent,
+            completed_at AS completedAt, last_updated_at AS updatedAt, ${PERSON_ID} AS personId
+     FROM user_content_progress JOIN users u ON u.id = user_id
+     WHERE ? IS NULL OR last_updated_at >= ?
+     ORDER BY last_updated_at`,
+    floor,
+    floor
+  );
+};
+
+export type ActivitySyncRow = {
+  id: number;
+  uri: string;
+  name: string;
+  eventType: string;
+  eventValue: number;
+  secondsSpent: number | null;
+  totalUnits: number | null;
+  detail: string | null;
+  personId: number | null;
+  createdAt: string;
+};
+
+/** The next activity rows the server hasn't received, oldest first. */
+/** How many activities are only on this device so far. */
+export const countUnsentActivity = async (): Promise<number> => {
+  await openDatabase();
+  const row = await getFirst<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM user_recent_activity WHERE id > ? AND event_type IN ${SENT_EVENTS}`,
+    Number((await getSetting(PROGRESS_EVENT_CURSOR)) ?? 0)
+  );
+  return row?.n ?? 0;
+};
+
+export const getActivityAfter = async (afterId: number, limit: number): Promise<ActivitySyncRow[]> => {
+  await openDatabase();
+  const conn = await getDatabase();
+  return conn.getAllAsync<ActivitySyncRow>(
+    `SELECT a.id, content_uri AS uri, content_name AS name, event_type AS eventType, event_value AS eventValue,
+            seconds_spent AS secondsSpent, total_units AS totalUnits, detail, ${PERSON_ID} AS personId, a.created_at AS createdAt
+     FROM user_recent_activity a JOIN users u ON u.id = a.user_id
+     WHERE a.id > ? AND event_type IN ${SENT_EVENTS}
+     ORDER BY a.id LIMIT ?`,
+    afterId,
+    limit
+  );
 };

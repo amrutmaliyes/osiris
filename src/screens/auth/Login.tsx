@@ -8,10 +8,10 @@ import DeviceInfoButton from "@/components/auth/DeviceInfoButton";
 import InputField from "@/components/ui/InputField";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
 import { MaterialIcon } from "@/components/ui/Icon";
-import { useTheme } from "@/contexts/ThemeContext";
+import { useAppTheme } from "@/contexts/ThemeContext";
 import { useApp } from "@/contexts/AppContext";
 import { Switch } from "@/navigation/TabsLayout";
-import { Alert } from "@/platform/alert";
+import { appAlert } from "@/platform/alert";
 import * as SecureStore from "@/platform/secureStore";
 import { deviceService } from "@/services/api";
 import { getActivationData, getUserByUsername, saveUser } from "@/utils/database";
@@ -36,8 +36,7 @@ async function refreshCredentialsFromServer(): Promise<boolean> {
 export default function Login() {
   const navigate = useNavigate();
   const { t } = useTranslation("auth");
-  const { theme, toggleTheme, isDark } = useTheme();
-  const { colors, typography, shadows } = theme;
+  const { colors, typography, shadows } = useAppTheme();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -67,7 +66,7 @@ export default function Login() {
 
   const handleForgotPassword = () => {
     const contact = partnerDetails?.phoneNo ? t("login.forgotPasswordContact", { name: partnerDetails.partnerName, phone: partnerDetails.phoneNo }) : "";
-    Alert.alert(t("login.forgotPasswordTitle"), [t("login.forgotPasswordMessage"), contact].filter(Boolean).join("\n\n"));
+    appAlert(t("login.forgotPasswordTitle"), [t("login.forgotPasswordMessage"), contact].filter(Boolean).join("\n\n"));
   };
 
   const handleShareLogs = async () => {
@@ -86,7 +85,7 @@ export default function Login() {
     try {
       setIsSharing(true);
       if (await logger.downloadLogs()) {
-        Alert.alert(t("login.logsDownloaded"));
+        appAlert.success(t("login.logsDownloaded"));
       }
     } catch (err) {
       setError(t("login.downloadLogsFailed"));
@@ -127,14 +126,9 @@ export default function Login() {
     }
   };
 
-  const corner = { position: "absolute" as const, top: 50, zIndex: 100, padding: 10, borderRadius: 20, background: isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.05)" };
-
   return (
     <DecorativeBackground>
       <main id="main-content" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto outline-none [justify-content:safe_center]" style={{ padding: 24 }}>
-        <button type="button" onClick={toggleTheme} aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} style={{ ...corner, right: 20 }} className="flex flex-row">
-          <MaterialIcon name={isDark ? "light-mode" : "dark-mode"} size={24} color={colors.text} />
-        </button>
         <DeviceInfoButton style={{ top: 50, right: "auto", left: 20 }} />
         <form className="flex w-full flex-col self-center" noValidate onSubmit={(e) => { e.preventDefault(); void handleLogin(); }}
           style={{ maxWidth: 800, background: colors.surface, borderRadius: 12, padding: 24, boxShadow: shadows.md }}>

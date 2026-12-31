@@ -58,7 +58,7 @@ const Button: React.FC<ButtonProps> = ({
       ) : (
         <>
           {leftIcon && <span className="mr-2 flex flex-row">{leftIcon}</span>}
-          <span style={{ fontSize: s.fontSize, fontWeight: 600, color: fg, textAlign: "center", ...textStyle }}>{title}</span>
+          <span style={{ fontSize: s.fontSize, fontWeight: 600, color: fg, textAlign: "center", opacity: disabled ? 0.6 : 1 /* Android fades the label and its button separately */, ...textStyle }}>{title}</span>
           {rightIcon && <span className="ml-2 flex flex-row">{rightIcon}</span>}
         </>
       )}

@@ -1,4 +1,5 @@
 // Port of mobile app/(tabs)/Dashboard (index, DashboardHeader, InstitutionalDetails, PartnerCard).
+import { androidGradient } from "@/components/ui/androidGradient";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "@/contexts/AppContext";
@@ -41,7 +42,7 @@ export default function Dashboard() {
         <div className="flex-1" style={{ zIndex: 1 }}>
           {/* DashboardHeader */}
           <section className="overflow-hidden" style={{ marginBottom: spacing.lg, borderRadius: 20, marginLeft: spacing.xs, marginRight: spacing.xs, background: colors.surface, boxShadow: theme.shadows.md }}>
-            <div className="absolute inset-0" style={{ opacity: 0.9, background: `linear-gradient(to bottom right, ${colors.primary}, ${colors.primary}CC, ${colors.primary}99)` }} />
+            {androidGradient(`${colors.primary}, ${colors.primary}CC, ${colors.primary}99`, 0.9)}
             <div style={{ padding: spacing.sm }}>
               <h1 style={{ ...typography.heading1, fontSize: 24, marginBottom: spacing.xs, color: colors.text }}>{t("header.welcomeBack", { username })}</h1>
               <p style={{ ...typography.body, fontSize: 16, color: colors.text, opacity: 0.8 }}>{t("header.subtitle")}</p>
@@ -63,7 +64,7 @@ function DetailsShell({ theme, icon, title, children }: { theme: Theme; icon: Re
       marginBottom: spacing.lg, marginLeft: spacing.xs, marginRight: spacing.xs, borderRadius: 20, background: colors.surface,
       boxShadow: "0 4px 5px rgba(0,0,0,0.14), 0 1px 10px rgba(0,0,0,0.12), 0 2px 4px -1px rgba(0,0,0,0.2)",
     }}>
-      <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom right, ${colors.primary}15, ${colors.primary}08, ${colors.surface})` }} />
+      {androidGradient(`${colors.primary}15, ${colors.primary}08, ${colors.surface}`)}
       <div className="flex flex-row items-center justify-center" style={{ padding: spacing.lg, paddingBottom: spacing.md }}>
         {icon}
         <h2 style={{ ...typography.heading2, fontSize: 22, color: colors.text, fontWeight: 700, letterSpacing: 0.5 }}>{title}</h2>
@@ -93,9 +94,9 @@ function DetailCard({ theme, icon, label, value, lines = 1, valueStyle }: {
         <MaterialIcon name={icon} size={20} color={colors.primary} />
       </div>
       <div className="flex-1">
-        <p style={{ ...typography.caption, fontSize: 12, color: colors.textSecondary, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: spacing.xs / 2 }}>{label}</p>
+        <p style={{ ...typography.caption, fontSize: 12, color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: spacing.xs / 2 }}>{label}</p>
         <p style={{
-          ...typography.body, fontSize: 15, color: colors.text, fontWeight: 600, lineHeight: "20px",
+          ...typography.body, fontSize: 15, color: colors.text, lineHeight: "20px", position: "relative", top: -1,
           display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", ...valueStyle,
         }}>{value}</p>
       </div>

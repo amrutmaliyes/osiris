@@ -63,7 +63,9 @@
     "changeLogo": "लोगो बदला",
     "removeLogo": "लोगो काढा",
     "logoPermissionDenied": "लोगो निवडण्यासाठी फोटोंची परवानगी द्या.",
-    "logoSaveFailed": "लोगो जतन करता आला नाही. कृपया पुन्हा प्रयत्न करा."
+    "logoSaveFailed": "लोगो जतन करता आला नाही. कृपया पुन्हा प्रयत्न करा.",
+    "address": "पत्ता",
+    "addressPlaceholder": "शाळेचा पत्ता (ऐच्छिक)"
   },
   "deviceInfo": {
     "title": "डिव्हाइस माहिती",

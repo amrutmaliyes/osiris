@@ -1,13 +1,15 @@
 // Port of mobile components/file-viewer/ChapterQuickAccess.tsx: a draggable button over a
 // video/PDF that blooms the chapter's categories into a ring; picking one slides in its files.
 // Reanimated springs → CSS transitions, gesture-handler pan → pointer events.
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useContext, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { MaterialIcon } from "@/components/ui/Icon";
 import { categoryGradients, type ChapterCategory } from "@/components/file-browser/categories";
 import type { FileItem } from "@/native/directory";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { fileDisplayName } from "@/utils/fileDisplayName";
+import { SnapshotCapturing } from "./snapshotCapture";
 
 /** null = only the floating button, 'ring' = categories bloomed around it, otherwise the open category's id. */
 export type QuickAccessMode = null | "ring" | string;
@@ -29,6 +31,10 @@ const SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
 
 // Where the teacher last parked the button — kept across videos for this app session.
 let parked: { side: "left" | "right"; yRatio: number } = { side: "right", yRatio: 0.5 };
+// The edge it's parked on, for the Pen button: it takes the other edge so the two never stack up.
+const sideListeners = new Set<() => void>();
+const subscribeSide = (listener: () => void) => { sideListeners.add(listener); return () => { sideListeners.delete(listener); }; };
+export const useQuickAccessSide = () => useSyncExternalStore(subscribeSide, () => parked.side);
 
 const fileIcon = (name: string) => {
   const ext = name.split(".").pop()?.toLowerCase();
@@ -52,6 +58,8 @@ export function ChapterQuickAccess({ categories, mode, onModeChange, currentFile
   const { t: tb } = useTranslation("fileBrowser");
   const theme = useAppTheme();
   const box = useRef<HTMLDivElement>(null);
+  // Out of the picture while the pen saves a snapshot.
+  const capturing = useContext(SnapshotCapturing);
   const { width, height } = useBoxSize(box);
 
   // One scale for everything: small windows stay at 1, a 1080px board panel caps at 1.6.
@@ -108,6 +116,7 @@ export function ChapterQuickAccess({ categories, mode, onModeChange, currentFile
     const newSide = drag.x < width / 2 ? "left" : "right";
     parked = { side: newSide, yRatio: drag.y / height };
     setSide(newSide);
+    sideListeners.forEach((listener) => listener());
     setDrag(null);
   };
 
@@ -120,6 +129,7 @@ export function ChapterQuickAccess({ categories, mode, onModeChange, currentFile
     e.preventDefault();
     parked = { side: newSide, yRatio: clamp(fabRest.y / height + dy, minY / height, maxY / height) };
     setSide(newSide);
+    sideListeners.forEach((listener) => listener());
     rerender();
   };
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -178,13 +188,22 @@ export function ChapterQuickAccess({ categories, mode, onModeChange, currentFile
         className="absolute flex items-center justify-center"
         style={{
           left: 0, top: 0, width: fab, height: fab, borderRadius: fab / 2, touchAction: "none", cursor: drag ? "grabbing" : "pointer",
-          pointerEvents: active ? "none" : "auto", border: "2px solid rgba(255,255,255,0.4)", boxShadow: "0 8px 18px rgba(0,0,0,0.5)",
-          background: `linear-gradient(to bottom right, ${theme.colors.primary}, ${theme.colors.primaryLight})`,
-          opacity: active ? 0 : ringOpen ? 1 : 0.6,
+          pointerEvents: active ? "none" : "auto",
+          opacity: active ? 0 : 1,
           transform: `translate(${fabPos.x - fab / 2}px, ${fabPos.y - fab / 2}px) scale(${active ? 0.6 : 1})`,
-          transition: `transform ${ease}, opacity 220ms`,
+          transition: `transform ${ease}, opacity 220ms`, visibility: capturing ? "hidden" : undefined,
         }}>
-        <MaterialIcon name={ringOpen ? "close" : "apps"} size={28 * r} color="#fff" />
+        {/* Faded while idle; the name below stays solid. */}
+        <span className="absolute inset-0 flex items-center justify-center" style={{
+          borderRadius: "inherit", border: "2px solid rgba(255,255,255,0.4)", boxShadow: "0 8px 18px rgba(0,0,0,0.5)",
+          background: `linear-gradient(to bottom right, ${theme.colors.primary}, ${theme.colors.primaryLight})`, opacity: ringOpen ? 1 : 0.6, transition: "opacity 220ms",
+        }}>
+          <MaterialIcon name={ringOpen ? "close" : "apps"} size={28 * r} color="#fff" />
+        </span>
+        {/* Box as wide as the button plus its edge margin, so the name never runs off-screen. The dark pill reads on a white page too. */}
+        <span className="pointer-events-none absolute flex justify-center" style={{ width: fab + EDGE * 2, left: -EDGE, top: fab + 4, opacity: ringOpen ? 0 : 1, transition: "opacity 220ms" }}>
+          <span className="truncate" style={{ fontSize: 11 * r, fontWeight: 700, color: "#fff", background: "rgba(16,18,28,0.85)", borderRadius: 10, padding: "2px 8px" }}>{t("quickAccess.label")}</span>
+        </span>
       </button>
 
       <aside ref={sheet} tabIndex={-1} aria-hidden={!active} className="absolute overflow-hidden" style={{
@@ -218,7 +237,7 @@ export function ChapterQuickAccess({ categories, mode, onModeChange, currentFile
                     className="flex flex-row items-center text-left enabled:hover:bg-white/[0.12]"
                     style={{ gap: 12, padding: `${12 * s}px 14px`, borderRadius: 14, background: "rgba(255,255,255,0.05)", border: playing ? "1px solid rgba(255,255,255,0.25)" : "1px solid transparent" }}>
                     <MaterialIcon name={fileIcon(item.name)} size={22 * s} color={categoryGradients[active.id]?.[1] ?? "#fff"} />
-                    <span className="flex-1" style={{ fontSize: 14 * s, color: "#fff", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{item.name.replace(/\.[^.]+$/, "")}</span>
+                    <span className="flex-1" style={{ fontSize: 14 * s, color: "#fff", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{fileDisplayName(item.name)}</span>
                     {playing ? (
                       <span style={{ padding: "3px 8px", borderRadius: 10, background: theme.colors.primary, fontSize: 10 * s, fontWeight: 700, color: "#fff", textTransform: "uppercase", letterSpacing: 0.5 }}>
                         {t(/\.mp4$/i.test(item.name) ? "quickAccess.nowPlaying" : "quickAccess.onScreen")}

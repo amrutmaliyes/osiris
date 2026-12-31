@@ -3,7 +3,8 @@
 /* Colors are set at runtime from constants/theme.ts by ThemeProvider
    (--color-primary, --color-text-secondary, …). */
 
-/* Android's system fonts, bundled so text renders exactly as on mobile. */
+/* Android's system fonts, bundled so text renders exactly as on mobile. Roboto's ascent and descent are
+   edited (1.0835em, .293em) so a browser's rounding gives Android's: its top and bottom (1.056em, .271em), rounded up. */
 @font-face { font-family: "Roboto"; src: url("./assets/fonts/Roboto-Regular.ttf"); font-weight: 400; }
 @font-face { font-family: "Roboto"; src: url("./assets/fonts/Roboto-Medium.ttf"); font-weight: 500 600; }
 @font-face { font-family: "Roboto"; src: url("./assets/fonts/Roboto-Bold.ttf"); font-weight: 700 900; }
@@ -13,11 +14,14 @@
 
 * {
   box-sizing: border-box;
+  line-height: var(--text-height);
 }
 
 /* The window size in layout px. main.tsx overrides these when the board scale (CSS zoom) is on,
    because zoom scales vw/vh too. Use these instead of viewport units. */
 :root {
+  /* Android's text height without a lineHeight: Roboto's top and bottom, each rounded up. */
+  --text-height: calc(round(up, 1.056em, 1px) + round(up, 0.271em, 1px));
   --app-w: 100vw;
   --app-h: 100vh;
   --app-max: max(var(--app-w), var(--app-h));
@@ -33,10 +37,7 @@ body,
 body {
   /* Mobile renders Android's system sans (Roboto). */
   font-family: Roboto, "Noto Sans Kannada UI", system-ui, sans-serif;
-  /* RN <Text> defaults on Android: 14sp, and Roboto's win ascent+descent
-     line height (includeFontPadding) ≈ 1.32em. */
-  font-size: 14px;
-  line-height: 1.32;
+  font-size: 14px; /* RN <Text> default */
   -webkit-font-smoothing: antialiased;
   background: var(--color-background, #071a3a);
   color: var(--color-text, #eaf2ff);
@@ -44,6 +45,7 @@ body {
 
 button {
   font: inherit;
+  line-height: var(--text-height);
   cursor: pointer;
   background: none;
   border: 0;
@@ -58,6 +60,11 @@ button:disabled {
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* Form fields turn their own border gold instead, as on mobile; the page itself only takes focus from code. */
+:is(input, textarea).outline-none:focus-visible, #main-content:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -88,3 +95,13 @@ button:disabled {
     position: relative;
   }
 }
+
+/* The pen's thickness slider, drawn like mobile's: a thin gold-filled track with a gold thumb. */
+.pen-range { appearance: none; height: 32px; margin: 0 8px; background: transparent; cursor: pointer; }
+.pen-range::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, #c9a24d var(--fill), rgba(230, 236, 250, 0.3) var(--fill)); }
+.pen-range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 7px; background: #c9a24d; }
+
+/* The video's seek line and volume: a 2px line with a 10px white dot, like ExoPlayer's. */
+.video-range { appearance: none; height: 20px; margin: 0; background: transparent; cursor: pointer; }
+.video-range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.8) var(--fill), rgba(255, 255, 255, 0.8) var(--loaded, var(--fill)), rgba(255, 255, 255, 0.2) var(--loaded, var(--fill))); }
+.video-range::-webkit-slider-thumb { appearance: none; width: 10px; height: 10px; margin-top: -4px; border-radius: 5px; background: #fff; }

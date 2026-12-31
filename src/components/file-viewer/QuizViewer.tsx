@@ -1,8 +1,7 @@
 // Port of mobile QuizViewer.tsx + QuizFeedbackModal.tsx + QuizCompleteModal.tsx.
-// Like mobile, it follows the *system* color scheme (useColorScheme), not the app theme.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getTheme, type Theme } from "@/constants/theme";
+import type { Theme } from "@/constants/theme";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { FontAwesome5, MaterialIcon } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
@@ -29,19 +28,13 @@ export const parseQuiz = (xml: string): Question[] => {
   });
 };
 
-const useSystemDark = () => {
-  const q = window.matchMedia("(prefers-color-scheme: dark)");
-  const [dark, setDark] = useState(q.matches);
-  useEffect(() => { const f = (e: MediaQueryListEvent) => setDark(e.matches); q.addEventListener("change", f); return () => q.removeEventListener("change", f); }, [q]);
-  return dark;
-};
+type Props = { xmlContent: string; userId?: number | null; contentUri?: string; contentName?: string; onClose: () => void;
+  /** The questions are on screen. */
+  onShown?: () => void };
 
-type Props = { xmlContent: string; userId?: number | null; contentUri?: string; contentName?: string; onClose: () => void };
-
-export default function QuizViewer({ xmlContent, userId, contentUri, contentName, onClose }: Props) {
+export default function QuizViewer({ xmlContent, userId, contentUri, contentName, onShown, onClose }: Props) {
   const { t } = useTranslation("fileViewer");
-  const systemDark = useSystemDark();
-  const qt = useMemo(() => getTheme(systemDark), [systemDark]);
+  const qt = useAppTheme();
   const { colors: c, typography: ty, shadows } = qt;
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +59,9 @@ export default function QuizViewer({ xmlContent, userId, contentUri, contentName
     }
   }, [xmlContent, t]);
 
+  const hasQuestions = !!questions?.length;
+  useEffect(() => { if (hasQuestions) onShown?.(); }, [hasQuestions, onShown]);
+
   const current = questions?.[index];
   const total = questions?.length || 0;
   const isLast = index === total - 1;
@@ -79,11 +75,12 @@ export default function QuizViewer({ xmlContent, userId, contentUri, contentName
     const correct = option === current.correctAnswer;
     setSelected(option); setIsCorrect(correct); setShowResult(true); setBounce(true);
     if (correct) setScore((s) => s + 1);
-    track({ eventType: "quiz_answer", progressPercent: Math.min(100, ((index + 1) / total) * 100), lastPosition: index + 1, totalUnits: total, quizQuestionsAnswered: 1, eventValue: correct ? 1 : 0 });
+    track({ eventType: "quiz_answer", progressPercent: Math.min(100, ((index + 1) / total) * 100), lastPosition: index + 1, totalUnits: total, quizQuestionsAnswered: 1, eventValue: correct ? 1 : 0,
+      detail: { question_no: index + 1, question: current.text, answer: option, correct } });
     setTimeout(() => {
       if (index === total - 1) {
         setShowComplete(true);
-        track({ eventType: "quiz_completed", progressPercent: 100, lastPosition: total, totalUnits: total, isCompleted: true, completedItems: 1, eventValue: correct ? score + 1 : score });
+        track({ eventType: "quiz_completed", progressPercent: 100, lastPosition: total, totalUnits: total, isCompleted: true, eventValue: correct ? score + 1 : score });
       } else setShowFeedback(true);
     }, 500);
   };
@@ -103,8 +100,6 @@ export default function QuizViewer({ xmlContent, userId, contentUri, contentName
 
   return (
     <div className="h-full overflow-hidden" style={{ background: c.background }}>
-      <div className="absolute rounded-full" style={{ width: 200, height: 200, background: `${c.primary}10`, top: -50, right: -50 }} />
-      <div className="absolute rounded-full" style={{ width: 150, height: 150, background: `${c.secondary}10`, bottom: -30, left: -30 }} />
       <header className="flex-row items-center justify-between" style={{ background: c.primary, padding: "16px 24px", borderBottomLeftRadius: 24, borderBottomRightRadius: 24, marginBottom: 24, boxShadow: shadows.md }}>
         <button type="button" onClick={onClose} aria-label={t("video.close")} className="flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: 20, background: "rgba(255,255,255,0.2)" }}>
           <MaterialIcon name="close" size={28} color="#fff" />

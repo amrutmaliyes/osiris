@@ -11,7 +11,7 @@ import { useAppTheme } from "@/contexts/ThemeContext";
 import { useApp } from "@/contexts/AppContext";
 import useInternetStatus from "@/hooks/useInternetStatus";
 import { useDeviceResetGuard } from "@/hooks/useDeviceResetGuard";
-import { Alert } from "@/platform/alert";
+import { appAlert } from "@/platform/alert";
 import { openDatabase, saveActivationData, saveUser, saveCatalog, saveEnabledFeatures, savePartnerDetails } from "@/utils/database";
 import { deviceService, getApiErrorCode, ApiResponse, PartnerDetailsPayload, toPartnerDetails } from "@/services/api";
 
@@ -38,13 +38,14 @@ export default function NewActivation() {
   const [contactNo, setContactNo] = useState("");
   const [serialKey, setSerialKey] = useState("");
   const [activationCode, setActivationCode] = useState("");
+  const [address, setAddress] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const isOnline = useInternetStatus();
 
   useEffect(() => {
     if (isOnline === false) {
-      Alert.alert(t("newActivation.noInternetTitle"), t("newActivation.noInternetMessage"), [{ text: t("common:ok") }], { cancelable: false });
+      appAlert.warning(t("newActivation.noInternetTitle"), t("newActivation.noInternetMessage"), [{ text: t("common:ok") }], { cancelable: false });
     }
   }, [isOnline, t]);
 
@@ -74,6 +75,7 @@ export default function NewActivation() {
         product_key: activationCode,
         head_of_institution: headOfInstitution,
         phone_number: contactNo,
+        address: address.trim() || undefined,
         mac_id: deviceId,
       })) as ActivationResponse;
 
@@ -87,7 +89,7 @@ export default function NewActivation() {
       await openDatabase();
 
       const activationSaved = await saveActivationData({
-        activationCode, deviceId, institutionName, headOfInstitution, contactNo, serialKey,
+        activationCode, deviceId, institutionName, headOfInstitution, contactNo, serialKey, address: address.trim(),
         isActive: true, activatedAt: new Date().toISOString(),
       });
       if (!activationSaved) throw new Error(t("newActivation.errors.saveFailed"));
@@ -141,7 +143,7 @@ export default function NewActivation() {
             <div className="flex flex-row w-full justify-between" style={{ marginBottom: 16 }}>
               <InputField label={t("newActivation.activationCode")} placeholder={t("newActivation.activationCodePlaceholder")} value={activationCode} onChangeText={setActivationCode} containerStyle={input} autoCapitalize="characters" />
               <div style={{ width: 16 }} />
-              <div style={input} />
+              <InputField label={t("newActivation.address")} placeholder={t("newActivation.addressPlaceholder")} value={address} onChangeText={setAddress} containerStyle={input} autoCapitalize="words" />
             </div>
             {error ? <p role="alert" style={{ ...typography.caption, color: colors.error, marginTop: 4, textAlign: "center" }}>{error}</p> : null}
             <div style={{ marginTop: 8 }}>

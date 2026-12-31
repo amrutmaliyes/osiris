@@ -10,14 +10,20 @@ if (import.meta.env.VITE_WDIO_TEST === "1") {
 
 attachConsole();
 
+const formatArg = (arg: unknown): string => {
+  if (arg instanceof Error) return `${arg.message}\n${arg.stack ?? ""}`;
+  if (typeof arg === "string") return arg;
+  try { return JSON.stringify(arg) ?? String(arg); } catch { return String(arg); }
+};
+
 function forwardConsole(
   fnName: 'log' | 'debug' | 'info' | 'warn' | 'error',
   logger: (message: string) => Promise<void>
 ) {
   const original = console[fnName];
-  console[fnName] = (message) => {
-    original(message);
-    logger(message);
+  console[fnName] = (...args: unknown[]) => {
+    original(...args);
+    void logger(args.map(formatArg).join(" ")).catch(() => undefined);
   };
 }
 

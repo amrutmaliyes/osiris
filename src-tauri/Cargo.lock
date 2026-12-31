@@ -3184,11 +3184,16 @@ version = "0.1.0"
 dependencies = [
  "aes",
  "base64 0.21.7",
+ "block2 0.6.1",
  "cbc",
  "chrono",
  "dirs 5.0.1",
  "log",
  "mac_address",
+ "objc2 0.6.1",
+ "objc2-app-kit",
+ "objc2-foundation 0.3.1",
+ "objc2-web-kit",
  "open",
  "percent-encoding",
  "rand 0.8.5",
@@ -3206,6 +3211,8 @@ dependencies = [
  "tauri-plugin-wdio-webdriver",
  "tokio",
  "walkdir",
+ "webview2-com 0.38.2",
+ "windows 0.61.1",
  "xml-rs",
 ]
 

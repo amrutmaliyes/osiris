@@ -1,22 +1,23 @@
 // Port of mobile app/(tabs)/Assessments.tsx + components/assessments/{AssignedPapers,PaperViewer}.tsx.
 // Online: papers finalized by an admin and fetched from the backend (authoring stays in the web
 // admin). Offline: the Assessments folder of the content folder picked in Settings.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import AmbientBackdrop from "@/components/common/AmbientBackdrop";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
-import { Ionicons, MaterialIcon } from "@/components/ui/Icon";
-import { ThemedText } from "@/components/ui/ThemedText";
 import { BreadcrumbBar, compareNames, EmptyState } from "@/components/file-browser/parts";
 import { FolderGrid } from "@/components/file-browser/browsers";
 import { OfflineSectionBrowser } from "@/components/file-browser/OfflineSectionBrowser";
 import { useApp } from "@/contexts/AppContext";
 import { useIsConnected } from "@/hooks/useIsConnected";
 import { useDeviceResetGuard } from "@/hooks/useDeviceResetGuard";
-import { useDialogFocus } from "@/hooks/useDialogFocus";
-import { API_BASE_URL, Assignment, AssignmentScope, assignmentService, getApiErrorCode } from "@/services/api";
+import { type Assignment, type AssignmentScope, assignmentService, getApiErrorCode } from "@/services/api";
+import { PaperRow } from "@/components/assessments/PaperRow";
+import { PaperViewer } from "@/components/assessments/PaperViewer";
+import { TeacherPapers } from "@/components/assessments/TeacherPapers";
+import { paperUri } from "@/utils/contentFolder";
 
 export default function Assessments() {
   const theme = useAppTheme();
@@ -25,7 +26,10 @@ export default function Assessments() {
   const isConnected = useIsConnected();
   return (
     <div className="h-full overflow-hidden" style={{ background: theme.colors.background }}>
-      <AmbientBackdrop />
+      {/* The paper creator and viewer cover this screen. Keep its decoration static. */}
+      <AmbientBackdrop animationEnabled={false} />
+      {/* Without the server, teachers still reach the papers saved on this device. */}
+      {(!isOnline || !isConnected) && <TeacherPapers offline />}
       {!isOnline ? <OfflineSectionBrowser section="assessments" />
         : !isConnected ? <EmptyState heading={t("assessments.noInternetHeading")} subheading={t("assessments.noInternetSubheading")} icon="wifi-off" />
         : <AssignedPapers />}
@@ -33,15 +37,23 @@ export default function Assessments() {
   );
 }
 
-// Drill-down levels before the paper list, like Explore's board › class › subject folders.
-const LEVELS: (keyof AssignmentScope)[] = ["syllabus", "class", "subject"];
+// Drill-down levels before the paper list, like Explore's board › class › subject folders,
+// then chapter when the backend sends it.
+const BASE_LEVELS: (keyof AssignmentScope)[] = ["syllabus", "class", "subject"];
+const CHAPTER_LEVELS: (keyof AssignmentScope)[] = [...BASE_LEVELS, "chapter"];
 
-// Does this scope sit under the picked folders (path[i] is the name chosen at LEVELS[i])?
-const scopeMatches = (scope: AssignmentScope, path: string[]) =>
-  path.every((name, i) => scope[LEVELS[i]] === name);
+// Does this scope sit under the picked folders (path[i] is the name chosen at levels[i])?
+const scopeMatches = (scope: AssignmentScope, path: string[], levels: (keyof AssignmentScope)[]) =>
+  path.every((name, i) => scope[levels[i]] === name);
+
+// Where reports file a paper: under the folders it was picked from, else its first scope.
+const paperFolders = (paper: Assignment, path: string[]) => {
+  const scope = paper.scopes?.[0];
+  return path.length || !scope ? path : [scope.syllabus, scope.class, scope.subject, scope.chapter];
+};
 
 // Finalized papers the admin built in the web panel, as the student copy,
-// filed under Syllabus › Class › Subject from each paper's scopes.
+// filed under Syllabus › Class › Subject › Chapter from each paper's scopes.
 function AssignedPapers() {
   const theme = useAppTheme();
   const { colors, spacing } = theme;
@@ -53,7 +65,7 @@ function AssignedPapers() {
   const [error, setError] = useState<string | null>(null);
   // Admin cover images by folder name, as Explore gets them; bundled art is the fallback.
   const [folderImages, setFolderImages] = useState<Record<string, string>>({});
-  // Folder names picked so far, one per LEVELS entry.
+  // Folder names picked so far, one per levels entry.
   const [path, setPath] = useState<string[]>([]);
   const [selected, setSelected] = useState<Assignment | null>(null);
   const [paperHtml, setPaperHtml] = useState<string | null>(null);
@@ -89,21 +101,25 @@ function AssignedPapers() {
 
   // A server without `scopes` (older backend) gets the plain list, as before.
   const grouped = !!assignments?.some((a) => a.scopes?.length);
-  const atPapers = !grouped || path.length === LEVELS.length;
+  const levels = assignments?.some((a) => a.scopes?.some((s) => s.chapter)) ? CHAPTER_LEVELS : BASE_LEVELS;
+  const atPapers = !grouped || path.length === levels.length;
 
   const folders = useMemo(() => {
     if (atPapers || !assignments) return [];
     const names = new Set<string>();
     for (const a of assignments) {
-      for (const s of a.scopes ?? []) if (scopeMatches(s, path)) names.add(s[LEVELS[path.length]]);
+      for (const s of a.scopes ?? []) {
+        const name = s[levels[path.length]];
+        if (name && scopeMatches(s, path, levels)) names.add(name);
+      }
     }
     return [...names].sort(compareNames);
-  }, [assignments, path, atPapers]);
+  }, [assignments, path, atPapers, levels]);
 
   const papers = useMemo(() => {
     if (!atPapers || !assignments) return [];
-    return grouped ? assignments.filter((a) => a.scopes?.some((s) => scopeMatches(s, path))) : assignments;
-  }, [assignments, path, atPapers, grouped]);
+    return grouped ? assignments.filter((a) => a.scopes?.some((s) => scopeMatches(s, path, levels))) : assignments;
+  }, [assignments, path, atPapers, grouped, levels]);
 
   const breadcrumbStack = useMemo(() => (path.length ? ["", ...path] : []).map((name, i) => ({ uri: String(i), name })), [path]);
 
@@ -129,17 +145,7 @@ function AssignedPapers() {
             t("assessments.marks", { count: item.totalMarks }),
             item.durationMinutes ? t("assessments.minutes", { count: item.durationMinutes }) : null,
           ].filter(Boolean).join("  ·  ");
-          return (
-            <button key={item.id} type="button" onClick={() => void openAssignment(item)} aria-label={item.title}
-              className="relative flex w-full flex-row items-center text-left hover:brightness-110 active:opacity-70"
-              style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 12, border: `0.5px solid ${colors.border}`, background: colors.surface }}>
-              <MaterialIcon name="assignment" size={28} color={colors.primary} />
-              <div className="flex-1" style={{ flexShrink: 1 }}>
-                <ThemedText type="body" numberOfLines={2} style={{ fontWeight: 600 }}>{item.title}</ThemedText>
-                <ThemedText type="caption" numberOfLines={1} style={{ color: colors.textSecondary, marginTop: 2, whiteSpace: "pre" }}>{meta}</ThemedText>
-              </div>
-            </button>
-          );
+          return <PaperRow key={item.id} title={item.title} meta={meta} onPress={() => void openAssignment(item)} />;
         })}
       </div>
     );
@@ -147,36 +153,13 @@ function AssignedPapers() {
   return (
     <>
       <BreadcrumbBar stack={breadcrumbStack} onPress={(index) => setPath(path.slice(0, index))} onBack={() => setPath(path.slice(0, -1))} />
+      {/* At the top level only, so it shows even when no admin papers exist yet. */}
+      {isRoot && <TeacherPapers />}
       {list}
       {selected && (
-        <PaperViewer title={selected.title} html={paperHtml} error={paperError} onRetry={() => void openAssignment(selected)} onClose={() => setSelected(null)} baseUrl={API_BASE_URL} />
+        <PaperViewer title={selected.title} html={paperHtml} error={paperError} onRetry={() => void openAssignment(selected)} onClose={() => setSelected(null)}
+          trackingUri={paperUri(selected.id, selected.title, paperFolders(selected, path))} />
       )}
     </>
-  );
-}
-
-function PaperViewer({ title, html, error, onRetry, onClose, baseUrl }: {
-  title: string; html: string | null; error: string | null; onRetry: () => void; onClose: () => void; baseUrl?: string;
-}) {
-  const theme = useAppTheme();
-  const { t } = useTranslation("content");
-  const dialog = useRef<HTMLDivElement>(null);
-  useDialogFocus(dialog, true, onClose);
-  // The paper is plain HTML under a no-script policy; the base lets its http image links load.
-  const doc = html && baseUrl ? `<base href="${new URL(baseUrl).origin}/">${html}` : html;
-  return (
-    <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1200] outline-none" style={{ background: "#fff", animation: "viewer-in 250ms ease-out" }}>
-      <style>{"@keyframes viewer-in{from{transform:translateY(100%)}to{transform:none}}"}</style>
-      <div className="flex-row items-center justify-between" style={{ padding: 15, background: "#f8f8f8", borderBottom: "1px solid #eee" }}>
-        <button type="button" onClick={onClose} aria-label={t("assessments.close")} className="flex" style={{ width: 34, padding: 5 }}>
-          <Ionicons name="close" size={24} color="#000" />
-        </button>
-        <ThemedText type="body" numberOfLines={1} color="#333" style={{ flex: 1, textAlign: "center", fontWeight: 500 }}>{title}</ThemedText>
-        <div style={{ width: 34, padding: 5 }} />
-      </div>
-      {error ? <EmptyState error={error} onRetry={onRetry} />
-        : doc === null ? <div role="status" className="flex-1 items-center justify-center"><ActivityIndicator size="large" color={theme.colors.primary} /></div>
-        : <iframe title={title} srcDoc={doc} sandbox="" className="min-h-0 w-full flex-1" style={{ border: 0, background: "#fff" }} />}
-    </div>
   );
 }

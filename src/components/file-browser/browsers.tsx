@@ -14,6 +14,7 @@ import {
   FolderTile, formatFileSize, GridFooterHelp, GridSectionHeader, gridLayout, matchesCategory, MAX_CENTERED_FOLDERS,
   RootGreeting, sortEntries, useWidth,
 } from "./parts";
+import { fileDisplayName } from "@/utils/fileDisplayName";
 import type { ChapterCategory } from "./categories";
 import { SequentialChNavigation, sortChFolders, useChNavigation } from "./SequentialChNavigation";
 
@@ -55,7 +56,7 @@ export function FolderGrid({ items, isRoot, title, subtitle, onFolder, onFile, g
                 ? <FolderTile key={item.uri} theme={theme} name={item.name} imageUrl={item.imageUrl} width={itemWidth} marginRight={marginRight} onPress={() => onFolder(item)} />
                 : (
                   <button key={item.uri} type="button" onClick={() => onFile(item)} className="w-full text-left" style={{ padding: 12, borderBottom: `1px solid ${theme.colors.border}` }}>
-                    <ThemedText type="body">{item.name}</ThemedText>
+                    <ThemedText type="body">{fileDisplayName(item.name)}</ThemedText>
                     {item.size > 0 && <ThemedText type="caption">{formatFileSize(item.size)}</ThemedText>}
                   </button>
                 );

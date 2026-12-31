@@ -9,6 +9,7 @@ import { MaterialIcon } from "@/components/ui/Icon";
 import { ThemedText } from "@/components/ui/ThemedText";
 import type { FileItem } from "@/native/directory";
 import { getCurrentUserInfo } from "@/utils/currentUser";
+import { fileDisplayName } from "@/utils/fileDisplayName";
 import { getFolderImage, hasFolderImage } from "@/utils/folderImages";
 
 export type { FileItem };
@@ -100,9 +101,6 @@ export function BreadcrumbBar({ stack, onPress, onBack }: { stack: { uri: string
   );
 }
 
-const cleanFileName = (filename: string) => filename.replace(/\.[^/.]+$/, "").replace(/\./g, " ").replace(/\s+/g, " ")
-  .replace(/(animated|keypoints|assessment|textbook|activities)/gi, "").replace(/\s+/g, " ").trim();
-
 export function FileListItem({ isFile, onPress, displayName, showChevron = true }: {
   item?: FileItem; isFile: boolean; onPress: () => void; displayName: string; showChevron?: boolean;
 }) {
@@ -110,13 +108,13 @@ export function FileListItem({ isFile, onPress, displayName, showChevron = true 
   const { colors } = theme;
   return (
     <button type="button" onClick={onPress} className="relative w-full text-left hover:brightness-110 active:opacity-70"
-      style={{ padding: 16, background: colors.surface, borderBottom: `0.5px solid ${colors.border}` }} aria-label={isFile ? cleanFileName(displayName) : displayName}>
+      style={{ padding: 16, background: colors.surface, borderBottom: `0.5px solid ${colors.border}` }} aria-label={isFile ? fileDisplayName(displayName) : displayName}>
       <div className="flex-row items-center">
         <div className="items-center justify-center" style={{ width: 40, height: 40, borderRadius: 8, marginRight: 12, background: isFile ? `${colors.primary}10` : `${colors.warning}10` }}>
           <MaterialIcon name={isFile ? "insert-drive-file" : "folder"} size={24} color={isFile ? colors.primary : colors.warning} />
         </div>
         <div className="flex-1" style={{ marginRight: 8, flexShrink: 1 }}>
-          <ThemedText type="body" numberOfLines={1} style={{ fontSize: 18, marginBottom: 2 }}>{isFile ? cleanFileName(displayName) : displayName}</ThemedText>
+          <ThemedText type="body" numberOfLines={1} style={{ fontSize: 18, marginBottom: 2 }}>{isFile ? fileDisplayName(displayName) : displayName}</ThemedText>
         </div>
         {!isFile && showChevron && <MaterialIcon name="chevron-right" size={24} color={colors.primaryLight} />}
       </div>
@@ -190,7 +188,7 @@ export function GridFooterHelp() {
   const navigate = useNavigate();
   const { t } = useTranslation("fileBrowser");
   return (
-    <button type="button" onClick={() => navigate("/support")} aria-label={t("contactSupportLabel")}
+    <button type="button" onClick={() => navigate("/support")}
       className="flex flex-row items-center justify-center hover:brightness-125 active:opacity-70"
       style={{ gap: 6, paddingTop: theme.spacing.md, paddingBottom: theme.spacing.md, marginTop: theme.spacing.sm, width: "100%" }}>
       <MaterialIcon name="help-outline" size={18} color={theme.colors.textSecondary} />
@@ -244,8 +242,8 @@ export function FolderTile({ theme, name, imageUrl, width, marginRight, onPress 
         style={flat ? { width: "100%" } : { padding: 14, borderRadius: 10, width: "100%", background: colors.surface, border: `0.5px solid ${colors.border}` }}>
         <div className={flat ? "" : "items-center justify-center"} style={flat
           ? { width: "100%", aspectRatio: "16 / 9", borderRadius: 16, background: colors.surface, boxShadow: FLAT_TILE_SHADOW }
-          : { width: "100%", aspectRatio: "16 / 9", borderRadius: 10, padding: 4, marginBottom: 8, background: `${colors.warning}10` }}>
-          <img src={src} alt="" style={{ width: "100%", height: "100%", borderRadius: flat ? 16 : 8, objectFit: flat ? "cover" : "contain" }} />
+          : { width: "100%", aspectRatio: "16 / 9", borderRadius: 10, padding: 4, marginBottom: 8, minHeight: 0, background: `${colors.warning}10` }}>
+          <img src={src} alt="" style={{ width: "100%", height: "100%", borderRadius: flat ? 16 : 8, minHeight: 0, objectFit: flat ? "cover" : "contain" }} />
         </div>
         {!flat && <ThemedText type="body" numberOfLines={2} style={{ textAlign: "center", fontSize: 18, lineHeight: "18px", marginTop: 4 }}>{name}</ThemedText>}
       </button>
@@ -253,18 +251,13 @@ export function FolderTile({ theme, name, imageUrl, width, marginRight, onPress 
   );
 }
 
-const withoutExtension = (name: string) => {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(0, dot) : name;
-};
-
 // A file shown as a tile in the folder grid: shared artwork with the document's
 // own name written on it, so one image serves every board. The artwork keeps
 // its lower third dark for this text.
 export function DocumentTile({ theme, name, artwork, width, marginRight, onPress }: {
   theme: Theme; name: string; artwork: string; width: number; marginRight: number; onPress: () => void;
 }) {
-  const title = withoutExtension(name);
+  const title = fileDisplayName(name);
   return (
     <div style={{ width, marginRight, marginBottom: 16 }}>
       <button type="button" onClick={onPress} aria-label={title} className="flex flex-col items-center hover:brightness-110 active:opacity-70" style={{ width: "100%" }}>

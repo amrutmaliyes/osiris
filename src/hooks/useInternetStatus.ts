@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert } from '@/platform/alert';
+import { appAlert } from '@/platform/alert';
 
 const CHECK_URL = 'https://www.google.com/generate_204';
 const CHECK_TIMEOUT = 5000;
@@ -31,7 +31,7 @@ function useInternetStatus() {
         setIsOnline(online);
         
         if (!online) {
-          Alert.alert(
+          appAlert.warning(
             'No Internet Connection',
             'Please check your internet connection and try again.',
             [{ text: 'OK' }],

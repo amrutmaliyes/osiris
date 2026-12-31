@@ -7,19 +7,24 @@ import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import ActivityIndicator from "@/components/ui/ActivityIndicator";
 import { Ionicons } from "@/components/ui/Icon";
+import { useKeepAwake } from "@/hooks/useKeepAwake";
 import { trackProgressEvent } from "@/services/progressTracker";
+import { SnapshotArea } from "./AnnotationLayer";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
+const PAGE_READ_MS = 2000;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 1.25;
 // WebKit refuses canvases much past this many pixels; cap the bitmap, CSS still zooms.
 const MAX_CANVAS_PIXELS = 16_000_000;
 
-type Props = { uri: string; userId?: number | null; contentUri?: string; contentName?: string; onClose: () => void };
+type Props = { uri: string; userId?: number | null; contentUri?: string; contentName?: string; onClose: () => void;
+  /** The book opened and its pages are on screen. */
+  onShown?: () => void };
 
-export default function PdfViewer({ uri, userId, contentUri, contentName, onClose }: Props) {
+export default function PdfViewer({ uri, userId, contentUri, contentName, onShown, onClose }: Props) {
   const { t } = useTranslation("fileViewer");
   const [doc, setDoc] = useState<pdfjs.PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
@@ -39,6 +44,8 @@ export default function PdfViewer({ uri, userId, contentUri, contentName, onClos
     measure();
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, []);
+  const shown = !!doc && !isLoading && !error;
+  useEffect(() => { if (shown) onShown?.(); }, [shown, onShown]);
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
   // Point (in box viewport px) that must stay put across a zoom change, and the zoom ratio.
@@ -89,12 +96,13 @@ export default function PdfViewer({ uri, userId, contentUri, contentName, onClos
     if (!doc) return;
     box.current?.scrollTo({ top: 0 });
     if (!userId) return;
-    const isCompleted = page >= doc.numPages;
-    trackProgressEvent({
-      userId, contentUri: trackingUri, contentName: trackingName, contentType: "pdf",
-      eventType: isCompleted ? "completed" : "checkpoint", progressPercent: Math.min(100, (page / doc.numPages) * 100),
-      lastPosition: page, totalUnits: doc.numPages, isCompleted: isCompleted || undefined, completedItems: isCompleted ? 1 : undefined, eventValue: page,
+    const track = (seen?: { from: number; to: number; total: number }) => trackProgressEvent({
+      userId, contentUri: trackingUri, contentName: trackingName, contentType: "pdf", eventType: "checkpoint", lastPosition: page, totalUnits: doc.numPages, seen,
     }).catch((e) => console.warn("[PdfViewer] Failed to track progress", e));
+    void track();
+    // A page counts as read once it has stayed on screen, so flicking to the last page doesn't finish a book.
+    const timer = setTimeout(() => void track({ from: page - 1, to: page, total: doc.numPages }), PAGE_READ_MS);
+    return () => clearTimeout(timer);
   }, [doc, page, userId, trackingUri, trackingName]);
 
   // Zooms around (x, y) in the box's viewport (default: its center).
@@ -133,32 +141,11 @@ export default function PdfViewer({ uri, userId, contentUri, contentName, onClos
     return () => b.removeEventListener("wheel", onWheel);
   }, []);
 
-  // Mobile useKeepAwake(): keep the screen on while a PDF is open. WKWebView support varies,
-  // so failures are only logged.
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    let released = false;
-    const acquire = async () => {
-      if (document.visibilityState !== "visible" || !("wakeLock" in navigator)) return;
-      try {
-        const l = await navigator.wakeLock.request("screen");
-        if (released) void l.release(); else lock = l;
-      } catch (e) {
-        console.warn("[PdfViewer] Wake lock unavailable", e);
-      }
-    };
-    // The browser drops the lock when the page is hidden; take it again on return.
-    void acquire();
-    document.addEventListener("visibilitychange", acquire);
-    return () => {
-      released = true;
-      document.removeEventListener("visibilitychange", acquire);
-      lock?.release().catch(() => undefined);
-    };
-  }, []);
+  useKeepAwake();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (box.current?.closest("[inert]")) return; // the pen is on: its strokes belong to this page
       if (e.ctrlKey || e.metaKey) {
         const z = zoomRef.current;
         const next = e.key === "+" || e.key === "=" ? z * ZOOM_STEP : e.key === "-" ? z / ZOOM_STEP : e.key === "0" ? 1 : null;
@@ -182,6 +169,8 @@ export default function PdfViewer({ uri, userId, contentUri, contentName, onClos
         <p style={{ fontSize: 16, fontWeight: 500, color: "#333" }}>{page} / {totalPages || "--"}</p>
         <div style={{ width: 30 }} />
       </div>
+      {/* The pen's Snapshot saves this page area, not the header and page controls around it. */}
+      <SnapshotArea className="min-h-0 flex-1">
       <div ref={box} tabIndex={0} className="min-h-0 flex-1 overflow-auto" style={{ background: "#f0f0f0" }}>
         {error ? (
           <div role="alert" className="flex-1 items-center justify-center" style={{ padding: 20 }}>
@@ -199,6 +188,7 @@ export default function PdfViewer({ uri, userId, contentUri, contentName, onClos
           </div>
         )}
       </div>
+      </SnapshotArea>
       <div className="flex-row items-center justify-between" style={{ ...bar, borderTop: "1px solid #eee" }}>
         <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} aria-label={t("quiz.previous")} className="flex" style={nav(page <= 1)}>
           <Ionicons name="chevron-back" size={24} color={page <= 1 ? "#ccc" : "#000"} />

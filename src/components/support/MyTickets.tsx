@@ -5,13 +5,7 @@ import { useLocation } from "react-router-dom";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import type { TicketStatus } from "@/services/api";
 import { getTicketState, markTicketsSeen, refreshTickets, useTicketUpdates } from "@/utils/ticketUpdates";
-
-const pad = (n: number) => String(n).padStart(2, "0");
-// DD-MM-YYYY, the same format as the admin portal.
-const formatDate = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
-};
+import { formatDate } from "@/utils/formatDate";
 
 // The device's raised tickets with a status badge. Tickets whose status
 // changed since the last visit get an "Updated" marker for this visit; the

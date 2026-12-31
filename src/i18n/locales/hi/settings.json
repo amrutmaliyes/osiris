@@ -63,7 +63,9 @@
     "changeLogo": "लोगो बदलें",
     "removeLogo": "लोगो हटाएँ",
     "logoPermissionDenied": "लोगो चुनने के लिए फ़ोटो की अनुमति दें।",
-    "logoSaveFailed": "लोगो सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।"
+    "logoSaveFailed": "लोगो सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।",
+    "address": "पता",
+    "addressPlaceholder": "विद्यालय का पता (वैकल्पिक)"
   },
   "deviceInfo": {
     "title": "डिवाइस जानकारी",

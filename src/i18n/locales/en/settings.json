@@ -63,7 +63,9 @@
     "changeLogo": "Change logo",
     "removeLogo": "Remove logo",
     "logoPermissionDenied": "Allow photo access to choose a logo.",
-    "logoSaveFailed": "Could not save the logo. Please try again."
+    "logoSaveFailed": "Could not save the logo. Please try again.",
+    "address": "Address",
+    "addressPlaceholder": "School address (optional)"
   },
   "deviceInfo": {
     "title": "Device Info",

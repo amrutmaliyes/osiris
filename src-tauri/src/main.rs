@@ -3,6 +3,7 @@
 
 mod auth;
 mod bridge;
+mod capture;
 mod content;
 mod db;
 mod encryption;
@@ -62,6 +63,11 @@ fn main() {
             bridge::cleanup_decrypted_files,
             bridge::delete_decrypted_file,
             bridge::print_html,
+            capture::capture_window,
+            capture::html_to_pdf,
+            capture::save_snapshot,
+            capture::list_snapshots,
+            capture::delete_snapshot,
             auth::get_mac_address,
             auth::perform_new_activation,
             auth::perform_reactivation,

@@ -11,7 +11,7 @@ import ActivityIndicator from "@/components/ui/ActivityIndicator";
 import { MaterialIcon } from "@/components/ui/Icon";
 import InputField from "@/components/ui/InputField";
 import { useDeviceResetGuard } from "@/hooks/useDeviceResetGuard";
-import { Alert } from "@/platform/alert";
+import { appAlert } from "@/platform/alert";
 import { deviceService, toPartnerDetails } from "@/services/api";
 import { formatBuildLabel, getBuildInfo } from "@/utils/buildInfo";
 import {
@@ -21,6 +21,7 @@ import {
 import { ContentSection, findSectionFolders } from "@/utils/contentSections";
 import { pickInstitutionLogo, removeInstitutionLogo } from "@/utils/institutionLogo";
 import { logger } from "@/utils/logger";
+import { formatDate } from "@/utils/formatDate";
 
 type SettingsTab = "content" | "profile" | "language";
 
@@ -48,6 +49,7 @@ export default function Settings() {
   const [institutionName, setInstitutionName] = useState("");
   const [headOfInstitution, setHeadOfInstitution] = useState("");
   const [contactNo, setContactNo] = useState("");
+  const [address, setAddress] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isPicking, setIsPicking] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -64,6 +66,7 @@ export default function Settings() {
         setInstitutionName(a.institutionName || "");
         setHeadOfInstitution(a.headOfInstitution || "");
         setContactNo(a.contactNo || "");
+        setAddress(a.address || "");
       }
     } catch (error) {
       console.error("Error in loadSettingsData:", error);
@@ -88,7 +91,7 @@ export default function Settings() {
       if (uri) setInstitutionLogo(uri);
     } catch (error) {
       logger.error("Failed to save institution logo", { message: String(error) });
-      Alert.alert(t("common:error"), t("settings:institutionalDetails.logoSaveFailed"));
+      appAlert.error(t("common:error"), t("settings:institutionalDetails.logoSaveFailed"));
     }
   };
   const handleRemoveLogo = async () => {
@@ -103,26 +106,26 @@ export default function Settings() {
       try {
         picked = await open({ directory: true, multiple: false, title: t("settings:contentDirectory.selectDirectory") });
       } catch (e) {
-        Alert.alert(t("settings:folderPickerError.title"), e instanceof Error ? e.message : t("settings:folderPickerError.defaultMessage"));
+        appAlert.error(t("settings:folderPickerError.title"), e instanceof Error ? e.message : t("settings:folderPickerError.defaultMessage"));
         return;
       }
       if (typeof picked !== "string") return; // cancelled
       if (!(await saveContentPath(picked, picked))) throw new Error("Failed to save directory path");
       const now = new Date().toISOString();
       setCurrentPath({ id: Date.now(), path: picked, name: picked.split(/[\\/]/).pop() || picked, isActive: true, createdAt: now, updatedAt: now });
-      Alert.alert(t("settings:directorySaved.title"), t("settings:directorySaved.message"));
+      appAlert.success(t("settings:directorySaved.title"), t("settings:directorySaved.message"));
     } catch (error) {
       console.error("Error in handleSelectDirectory:", error);
-      Alert.alert(t("common:error"), t("settings:directorySaveFailed"));
+      appAlert.error(t("common:error"), t("settings:directorySaveFailed"));
     } finally {
       setIsPicking(false);
     }
   };
 
   const handleSync = async () => {
-    if (!deviceId) { Alert.alert(t("common:error"), t("settings:syncDevice.noDeviceId")); return; }
+    if (!deviceId) { appAlert.error(t("common:error"), t("settings:syncDevice.noDeviceId")); return; }
     const current = await getActivationData();
-    if (!current?.activationCode) { Alert.alert(t("common:error"), t("settings:syncDevice.noActivationData")); return; }
+    if (!current?.activationCode) { appAlert.error(t("common:error"), t("settings:syncDevice.noActivationData")); return; }
     setIsSyncing(true);
     logger.info("Sync started", { deviceId });
     try {
@@ -147,6 +150,7 @@ export default function Settings() {
         headOfInstitution: device?.head_of_institution || current.headOfInstitution || "",
         contactNo: device?.phone_number || current.contactNo || "",
         serialKey: device?.serial_key || current.serialKey || "",
+        address: device?.address || current.address || "",
         isActive: true,
         activatedAt: current.activatedAt,
       });
@@ -162,17 +166,17 @@ export default function Settings() {
       const sorted = (v: string[] | null) => (v ? [...v].sort() : null);
       if (JSON.stringify(sorted(previous)) !== JSON.stringify(sorted(next))) {
         logger.info("Enabled features changed via sync — reloading menu", { deviceId });
-        Alert.alert(t("settings:syncDevice.featuresChangedTitle"), t("settings:syncDevice.featuresChangedMessage"), [{
+        appAlert.warning(t("settings:syncDevice.featuresChangedTitle"), t("settings:syncDevice.featuresChangedMessage"), [{
           text: "OK", onPress: () => { setIsReloading(true); setTimeout(() => { void checkActivationStatus().finally(() => setIsReloading(false)); }, 400); },
         }]);
       } else {
         await checkActivationStatus();
         logger.info("Sync complete", { deviceId });
-        Alert.alert(t("settings:syncDevice.successTitle"), t("settings:syncDevice.successMessage"));
+        appAlert.success(t("settings:syncDevice.successTitle"), t("settings:syncDevice.successMessage"));
       }
     } catch (error) {
       logger.error("Sync error", { deviceId, message: error instanceof Error ? error.message : String(error) });
-      Alert.alert(t("settings:syncDevice.failedTitle"), error instanceof Error ? error.message : t("settings:syncDevice.genericError"));
+      appAlert.error(t("settings:syncDevice.failedTitle"), error instanceof Error ? error.message : t("settings:syncDevice.genericError"));
     } finally {
       setIsSyncing(false);
     }
@@ -184,7 +188,7 @@ export default function Settings() {
       await logger.shareLogs();
     } catch (error) {
       logger.error("Log export failed", { message: error instanceof Error ? error.message : String(error) });
-      Alert.alert(t("common:error"), t("settings:exportLogs.failed"));
+      appAlert.error(t("common:error"), t("settings:exportLogs.failed"));
     } finally {
       setIsExportingLogs(false);
     }
@@ -194,31 +198,32 @@ export default function Settings() {
     setIsExportingLogs(true);
     try {
       if (await logger.downloadLogs()) {
-        Alert.alert(t("settings:exportLogs.downloaded"));
+        appAlert.success(t("settings:exportLogs.downloaded"));
       }
     } catch (error) {
       logger.error("Log download failed", { message: error instanceof Error ? error.message : String(error) });
-      Alert.alert(t("common:error"), t("settings:exportLogs.downloadFailed"));
+      appAlert.error(t("common:error"), t("settings:exportLogs.downloadFailed"));
     } finally {
       setIsExportingLogs(false);
     }
   };
 
   const handleSaveProfile = async () => {
-    if (!activation) { Alert.alert(t("common:error"), t("settings:institutionalDetails.noActivationData")); return; }
+    if (!activation) { appAlert.error(t("common:error"), t("settings:institutionalDetails.noActivationData")); return; }
     const name = institutionName.trim();
-    if (!name) { Alert.alert(t("common:error"), t("settings:institutionalDetails.institutionNameRequired")); return; }
+    if (!name) { appAlert.error(t("common:error"), t("settings:institutionalDetails.institutionNameRequired")); return; }
     const head = headOfInstitution.trim();
     const contact = contactNo.trim();
+    const trimmedAddress = address.trim();
     setIsSavingProfile(true);
     try {
-      if (!(await saveActivationData({ ...activation, institutionName: name, headOfInstitution: head, contactNo: contact }))) throw new Error("Failed to save institutional details.");
-      setActivation((p) => (p ? { ...p, institutionName: name, headOfInstitution: head, contactNo: contact } : p));
+      if (!(await saveActivationData({ ...activation, institutionName: name, headOfInstitution: head, contactNo: contact, address: trimmedAddress }))) throw new Error("Failed to save institutional details.");
+      setActivation((p) => (p ? { ...p, institutionName: name, headOfInstitution: head, contactNo: contact, address: trimmedAddress } : p));
       await checkActivationStatus();
-      Alert.alert(t("settings:institutionalDetails.savedTitle"), t("settings:institutionalDetails.savedMessage"));
+      appAlert.success(t("settings:institutionalDetails.savedTitle"), t("settings:institutionalDetails.savedMessage"));
     } catch (error) {
       console.error("Error saving profile:", error);
-      Alert.alert(t("common:error"), t("settings:institutionalDetails.saveFailed"));
+      appAlert.error(t("common:error"), t("settings:institutionalDetails.saveFailed"));
     } finally {
       setIsSavingProfile(false);
     }
@@ -366,6 +371,8 @@ export default function Settings() {
                 placeholder={t("settings:institutionalDetails.headOfInstitutionPlaceholder")} leftIcon={<MaterialIcon name="person" size={20} color={colors.textSecondary} />} />
               <InputField label={t("settings:institutionalDetails.contactNo")} value={contactNo} onChangeText={setContactNo} inputMode="tel"
                 placeholder={t("settings:institutionalDetails.contactNoPlaceholder")} leftIcon={<MaterialIcon name="call" size={20} color={colors.textSecondary} />} />
+              <InputField label={t("settings:institutionalDetails.address")} value={address} onChangeText={setAddress}
+                placeholder={t("settings:institutionalDetails.addressPlaceholder")} leftIcon={<MaterialIcon name="place" size={20} color={colors.textSecondary} />} />
               <ActionButton onPress={() => void handleSaveProfile()} busy={isSavingProfile} icon="save" label={isSavingProfile ? t("settings:institutionalDetails.saving") : t("settings:institutionalDetails.saveChanges")} style={{ marginTop: 4 }} />
             </section>
 
@@ -373,7 +380,7 @@ export default function Settings() {
               <h2 style={title}>{t("settings:deviceInfo.title")}</h2>
               <p style={subtitle}>{t("settings:deviceInfo.description")}</p>
               {[[t("settings:deviceInfo.deviceId"), deviceId || "—"], [t("settings:deviceInfo.activationKey"), activation?.activationCode || "—"],
-                ...(activation?.expiresAt ? [[t("settings:deviceInfo.expires"), new Date(activation.expiresAt).toLocaleDateString(language)]] : [])].map(([label, value], i, all) => (
+                ...(activation?.expiresAt ? [[t("settings:deviceInfo.expires"), formatDate(activation.expiresAt)]] : [])].map(([label, value], i, all) => (
                 <div key={label} className="flex-row items-center justify-between" style={{ ...row, ...(i === all.length - 1 && activation?.expiresAt ? { borderBottom: 0 } : {}) }}>
                   <p style={{ fontSize: 13, color: colors.textSecondary }}>{label}</p>
                   <p style={{ fontSize: 13, fontWeight: 500, color: colors.text, marginLeft: 12, flexShrink: 1, textAlign: "right", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</p>

@@ -9,7 +9,7 @@ import ActivityIndicator from "@/components/ui/ActivityIndicator";
 import { MaterialIcon } from "@/components/ui/Icon";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import useInternetStatus from "@/hooks/useInternetStatus";
-import { Alert } from "@/platform/alert";
+import { appAlert } from "@/platform/alert";
 import { logger } from "@/utils/logger";
 
 export default function ActivationChoice() {
@@ -21,7 +21,7 @@ export default function ActivationChoice() {
 
   useEffect(() => {
     if (isOnline === false) {
-      Alert.alert(t("activationChoice.noInternetTitle"), t("activationChoice.noInternetMessage"), [{ text: t("common:ok") }], { cancelable: false });
+      appAlert.warning(t("activationChoice.noInternetTitle"), t("activationChoice.noInternetMessage"), [{ text: t("common:ok") }], { cancelable: false });
     }
   }, [isOnline, t]);
 
@@ -30,7 +30,7 @@ export default function ActivationChoice() {
       setIsSharing(true);
       await logger.shareLogs();
     } catch (error) {
-      Alert.alert(t("common:error"), t("activationChoice.shareLogsFailed"));
+      appAlert.error(t("common:error"), t("activationChoice.shareLogsFailed"));
       console.error("Log sharing failed:", error);
     } finally {
       setIsSharing(false);
@@ -41,10 +41,10 @@ export default function ActivationChoice() {
     try {
       setIsSharing(true);
       if (await logger.downloadLogs()) {
-        Alert.alert(t("activationChoice.logsDownloaded"));
+        appAlert.success(t("activationChoice.logsDownloaded"));
       }
     } catch (error) {
-      Alert.alert(t("common:error"), t("activationChoice.downloadLogsFailed"));
+      appAlert.error(t("common:error"), t("activationChoice.downloadLogsFailed"));
       console.error("Log download failed:", error);
     } finally {
       setIsSharing(false);

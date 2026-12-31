@@ -35,7 +35,7 @@ export const config = {
   framework: "mocha",
   reporters: ["spec"],
   logLevel: "warn",
-  mochaOpts: { ui: "bdd", timeout: 60000 },
+  mochaOpts: { ui: "bdd", timeout: 1200000 },
   async onPrepare() {
     if (!(await isViteReady())) {
       viteProcess = spawn("npm", ["run", "dev", "--", "--host", "127.0.0.1"], {

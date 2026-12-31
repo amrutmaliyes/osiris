@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 const CHECK_INTERVAL = 15000;
 
 /** Any HTTP answer from the API host proves the internet path; a transport error means unreachable. */
-const apiReachable = () =>
+export const apiReachable = () =>
   invoke("api_request", { method: "HEAD", path: "", params: null, data: null, headers: null, multipart: null, timeoutMs: 5000 })
     .then(() => true, () => false);
 

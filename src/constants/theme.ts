@@ -70,10 +70,12 @@ export const getTypography = (colors: ThemeColors) => {
   const t = (fontSize: number, lh: number, fontWeight: number, color: string): CSSProperties => ({
     fontSize, lineHeight: `${fontSize * lh}px`, fontWeight, color,
   });
+  // In these tight line heights Android sets the text 1px higher than a browser does.
+  const lift: CSSProperties = { position: "relative", top: -1 };
   return {
-    heading1: t(fontSizes["3xl"], 1.2, bold, colors.text),
-    heading2: t(fontSizes["2xl"], 1.25, bold, colors.text),
-    heading3: t(fontSizes.xl, 1.3, bold, colors.text),
+    heading1: { ...t(fontSizes["3xl"], 1.2, bold, colors.text), ...lift },
+    heading2: { ...t(fontSizes["2xl"], 1.25, bold, colors.text), ...lift },
+    heading3: { ...t(fontSizes.xl, 1.3, bold, colors.text), ...lift },
     body: t(fontSizes.base, 1.5, 400, colors.text),
     bodyBold: t(fontSizes.base, 1.5, bold, colors.text),
     caption: t(fontSizes.sm, 1.5, 400, colors.textSecondary),

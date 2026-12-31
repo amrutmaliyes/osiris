@@ -4,7 +4,8 @@
     "pdf": "Books",
     "quiz": "Quizzes",
     "image": "Images",
-    "other": "Other"
+    "other": "Other",
+    "paper": "Papers"
   },
   "eventTypeLabels": {
     "opened": "Opened",
@@ -102,6 +103,45 @@
     "yes": "Yes",
     "no": "No",
     "notAvailable": "N/A",
-    "generated": "Generated"
+    "generated": "Generated",
+    "school": "School",
+    "address": "Address",
+    "contactNumber": "Contact number",
+    "deviceId": "Device ID"
+  },
+  "sync": {
+    "title": "Send reports",
+    "hint": "Everything you do is saved on this device. Connect to the internet and press Sync to send it to your school's reports.",
+    "waiting": "{{count}} activities waiting to be sent",
+    "allSent": "Everything has been sent",
+    "lastSynced": "Last synced {{time}}",
+    "neverSynced": "Not synced yet",
+    "button": "Sync",
+    "syncing": "Syncing…",
+    "doneTitle": "Synced",
+    "doneMessage": "Your activity has been sent.",
+    "offlineTitle": "No internet",
+    "offlineMessage": "Connect to the internet, then press Sync. Until then everything stays saved on this device.",
+    "failedTitle": "Sync failed",
+    "failedMessage": "Nothing is lost: what wasn't sent is still saved on this device. Please try again.",
+    "notActivated": "This device is not activated.",
+    "keepOpen": "Please keep the app open and don't use it until this is finished.",
+    "inBackground": "This is taking a while, so it continues in the background. You can use the app, but keep it open. If it is closed, press Sync again and it continues from where it stopped."
+  },
+  "people": {
+    "nobody": "Nobody is signed in",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "title": "Who is using this device?",
+    "hint": "Enter the ID and PIN your school gave you. Your lessons are then saved under your name until you sign out or the day ends.",
+    "id": "ID",
+    "pin": "PIN",
+    "cancel": "Cancel",
+    "problem": {
+      "wrong": "Wrong ID or PIN.",
+      "locked": "Too many wrong PINs. Try again in 15 minutes.",
+      "needs-internet": "Connect to the internet the first time you sign in on this device.",
+      "failed": "Couldn't sign in. Please try again."
+    }
   }
 }
