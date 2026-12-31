@@ -29,8 +29,9 @@ export const eraserHits = (stroke: Stroke, from: Point, to: Point, radius: numbe
   });
 };
 
-/** Smooth ink: curves through the midpoints between samples. */
-export const drawStroke = (ctx: CanvasRenderingContext2D, { points, color, width }: Stroke) => {
+/** Smooth ink: curves through the midpoints between samples. `drawn`: how many points are on the canvas already. */
+export const drawStroke = (ctx: CanvasRenderingContext2D, { points, color, width }: Stroke, drawn = 0) => {
+  if (drawn >= points.length) return;
   ctx.strokeStyle = ctx.fillStyle = color;
   ctx.beginPath();
   if (points.length === 1) {
@@ -39,8 +40,10 @@ export const drawStroke = (ctx: CanvasRenderingContext2D, { points, color, width
   }
   ctx.lineWidth = width;
   ctx.lineCap = ctx.lineJoin = "round";
-  ctx.moveTo(points[0].x, points[0].y);
-  for (let i = 1; i < points.length; i++) {
+  // Pick up at the last midpoint, where the curve so far ends (after it is only the straight tail).
+  const from = Math.max(1, drawn), a = points[Math.max(0, from - 2)], b = points[from - 1];
+  ctx.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2);
+  for (let i = from; i < points.length; i++) {
     const a = points[i - 1], b = points[i];
     ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
   }
