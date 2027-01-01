@@ -1701,7 +1701,8 @@ export const getContentProgressRows = async (): Promise<ContentSyncRow[]> => {
             progress_percent AS progressPercent, is_completed AS isCompleted,
             last_position AS lastPosition, total_units AS totalUnits,
             COALESCE(time_spent_seconds, 0) AS secondsSpent,
-            completed_at AS completedAt, last_updated_at AS updatedAt, ${PERSON_ID} AS personId
+            completed_at AS completedAt, last_updated_at AS updatedAt, ${PERSON_ID} AS personId,
+            json_array_length(series) AS seriesSteps
      FROM user_content_progress JOIN users u ON u.id = user_id
      WHERE ? IS NULL OR last_updated_at >= ?
      ORDER BY last_updated_at`,

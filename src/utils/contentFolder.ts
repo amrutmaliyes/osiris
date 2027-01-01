@@ -170,6 +170,8 @@ export type ContentSyncRow = {
   updatedAt: string;
   /** Server id of the teacher or student, null when nobody was signed in. */
   personId: number | null;
+  /** How many clips the step series has, null when the item isn't a clip of one. */
+  seriesSteps: number | null;
 };
 
 /**
