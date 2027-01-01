@@ -10,6 +10,7 @@ import { readDirectory } from "@/native/directory";
 import { getApiErrorCode, onlineVideoService } from "@/services/api";
 import type { CatalogData } from "@/utils/database";
 import { logger } from "@/utils/logger";
+import { groupSeriesSteps } from "@/utils/seriesSteps";
 import {
   BreadcrumbBar, BrowserItem, categories, CategoryTabs, DocumentTile, EmptyState, FileItem, FileListItem,
   FolderTile, formatFileSize, GridFooterHelp, GridSectionHeader, gridLayout, matchesCategory, MAX_CENTERED_FOLDERS,
@@ -18,6 +19,8 @@ import {
 import { fileDisplayName } from "@/utils/fileDisplayName";
 import type { ChapterCategory } from "./categories";
 import { SequentialChNavigation, sortChFolders, useChNavigation } from "./SequentialChNavigation";
+
+const readGrouped = async (uri: string) => groupSeriesSteps(await readDirectory(uri));
 
 export type OnFilePress = (f: FileItem, chapterCategories?: ChapterCategory[]) => void;
 
@@ -80,14 +83,14 @@ export function FileBrowser({ directoryUri, onDirectoryPress, onFilePress, catal
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("videos");
-  const ch = useChNavigation(files, readDirectory, setError);
+  const ch = useChNavigation(files, readGrouped, setError);
 
   const loadDirectory = useCallback(async (uri: string) => {
     if (!uri) return;
     try {
       setLoading(true);
       setError(null);
-      setFiles(sortEntries(await readDirectory(uri)));
+      setFiles(sortEntries(await readGrouped(uri)));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err) || t("loadDirectoryFailed"));
       console.error("Error loading directory:", err);
@@ -197,10 +200,10 @@ export function OnlineFileBrowser({ onFilePress, folder = "content", documentArt
       await handleResetError(getApiErrorCode(result.error));
       throw new DirectoryFetchError(result.error?.message || t("loadDirectoryFailed"), result.status);
     }
-    return result.data.map((item) => {
+    return groupSeriesSteps(result.data.map((item): BrowserItem => {
       const rel = path ? `${path}/${item.name}` : item.name;
       return { name: item.name, uri: rel, path: rel, isDirectory: item.type === "folder", isFile: item.type === "file", size: item.size || 0, mtime: 0, imageUrl: item.imageUrl };
-    });
+    }));
   }, [folder, handleResetError, t]);
 
   const ch = useChNavigation(loading ? NO_ITEMS : files, fetchDirectory, (m) => logger.error("OnlineFileBrowser: failed to load", { folder, message: m }));

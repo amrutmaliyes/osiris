@@ -106,7 +106,7 @@ function ContinueLearning({ theme }: { theme: Theme }) {
             const percent = Math.round(item.progressPercent);
             return (
               <button key={item.contentUri} type="button" className="flex flex-col text-left hover:brightness-125 active:opacity-80"
-                onClick={() => open({ uri: item.contentUri, name: item.contentName }, undefined, item.lastPosition)}
+                onClick={() => open({ uri: item.contentUri, name: item.contentName, steps: item.steps }, undefined, item.startStep ?? item.lastPosition)}
                 style={{ padding: spacing.md, borderRadius: 12, background: colors.surface, border: `1px solid ${colors.border}`, minWidth: 0 }}>
                 <span className="flex w-full flex-row items-center" style={{ gap: 12 }}>
                   <MaterialIcon name={TYPE_ICONS[item.contentType] ?? "insert-drive-file"} size={28} color={colors.primary} />

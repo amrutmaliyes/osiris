@@ -133,3 +133,7 @@ button:disabled {
 .video-range { appearance: none; height: 20px; margin: 0; background: transparent; cursor: pointer; }
 .video-range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.8) var(--fill), rgba(255, 255, 255, 0.8) var(--loaded, var(--fill)), rgba(255, 255, 255, 0.2) var(--loaded, var(--fill))); }
 .video-range::-webkit-slider-thumb { appearance: none; width: 10px; height: 10px; margin-top: -4px; border-radius: 5px; background: #fff; }
+
+/* The splash fills the window; in a very wide one that would cut off its tagline, so there it shows whole. */
+.splash-image { object-fit: cover; }
+@media (min-aspect-ratio: 2/1) { .splash-image { object-fit: contain; } }

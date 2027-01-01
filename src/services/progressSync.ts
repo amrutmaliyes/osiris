@@ -74,6 +74,7 @@ const syncDetails = async (
         time_spent_seconds: Math.round(c.secondsSpent),
         last_opened_at: c.updatedAt,
         completed_at: c.completedAt,
+        series_steps: c.seriesSteps,
       })),
     });
     if (result.error || !result.data) return result.error?.message ?? 'No response';

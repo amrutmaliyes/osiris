@@ -6,16 +6,19 @@ import { API_BASE_URL } from "@/services/api";
 import { useCurrentUserId } from "@/utils/currentUser";
 import FileViewer, { getMimeType, type ViewerFile } from "./FileViewer";
 
-type Resolve = (file: Pick<FileItem, "uri" | "name">) => ViewerFile;
+type OpenFile = Pick<FileItem, "uri" | "name"> & { steps?: { uri: string; name: string }[] };
+type Resolve = (file: OpenFile) => ViewerFile;
 
-export const localViewerFile: Resolve = (file) => ({ uri: file.uri, name: file.name, mimeType: getMimeType(file.name) });
+const withSteps = (resolve: Resolve): Resolve => (file) => ({ ...resolve(file), steps: file.steps?.map(resolve) });
+
+export const localViewerFile = withSteps((file) => ({ uri: file.uri, name: file.name, mimeType: getMimeType(file.name) }));
 
 /** Online items are opened through the tunnel's stream URL for their tab folder. */
-export const onlineViewerFile = (folder: string): Resolve => (file) => ({
+export const onlineViewerFile = (folder: string) => withSteps((file) => ({
   uri: /^https?:\/\//i.test(file.uri) ? file.uri : `${API_BASE_URL}/online-video/stream?path=${encodeURIComponent(file.uri)}&folder=${folder}`,
   name: file.name,
   mimeType: getMimeType(file.name),
-});
+}));
 
 /** The file viewer every content tab shares; `open` takes the chapter's categories when there are any. */
 export function useViewer(resolve: Resolve) {
@@ -25,7 +28,7 @@ export function useViewer(resolve: Resolve) {
   const navigate = useNavigate();
   const { search, state } = useLocation();
   const closing = useRef(false);
-  const open = useCallback((file: Pick<FileItem, "uri" | "name">, chapterCategories?: ChapterCategory[], startAt?: number) => {
+  const open = useCallback((file: OpenFile, chapterCategories?: ChapterCategory[], startAt?: number) => {
     closing.current = false;
     setSelected({ file: resolve(file), chapterCategories, startAt });
     navigate({ search }, { state: { viewer: true } });
@@ -33,7 +36,7 @@ export function useViewer(resolve: Resolve) {
   // Going back takes a moment; a second Escape in between must not go back twice.
   const close = () => { if (!closing.current) { closing.current = true; setSelected(null); navigate(-1); } };
   const viewer = selected && state?.viewer && (
-    <FileViewer visible onClose={close} fileUri={selected.file.uri} fileName={selected.file.name} mimeType={selected.file.mimeType}
+    <FileViewer visible onClose={close} fileUri={selected.file.uri} fileName={selected.file.name} mimeType={selected.file.mimeType} steps={selected.file.steps}
       userId={currentUserId} startAt={selected.startAt} chapterCategories={selected.chapterCategories} resolveChapterFile={resolve} />
   );
   return { open, viewer };

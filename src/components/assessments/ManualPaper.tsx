@@ -114,10 +114,14 @@ export function ManualPaper({ catalog, dirty, defaultSchoolName, onCreated, onCa
     setActiveKey(key);
     setSearch('');
   };
-  const addSection = (choice: CategoryChoice) => {
-    const { key, questionType, categoryId } = choice;
-    setSections((s) => [...s, { key, questionType, categoryId, title: scope.labelFor(choice) }]);
-    selectSection(key);
+  const addSections = (choices: CategoryChoice[]) => {
+    setSections((s) => [
+      ...s,
+      ...choices.map((choice) => ({
+        key: choice.key, questionType: choice.questionType, categoryId: choice.categoryId, title: scope.labelFor(choice),
+      })),
+    ]);
+    selectSection(choices[0].key);
   };
   // Its questions go with it.
   const removeSection = (key: string) => {
@@ -225,7 +229,7 @@ export function ManualPaper({ catalog, dirty, defaultSchoolName, onCreated, onCa
               );
             })}
             {sections.length > 0 && <ThemedText type="caption" style={muted}>{t("teacher.categoryTapHint")}</ThemedText>}
-            <AddCategorySelect scope={scope} usedKeys={sections.map((s) => s.key)} onAdd={addSection} />
+            <AddCategorySelect scope={scope} usedKeys={sections.map((s) => s.key)} onAdd={addSections} />
           </>
         ))}
 

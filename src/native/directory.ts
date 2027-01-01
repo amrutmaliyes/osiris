@@ -9,6 +9,8 @@ export interface FileItem {
   isFile: boolean;
   size: number;
   mtime: number;
+  /** The clips of a step series, when this entry stands for one (see utils/seriesSteps). */
+  steps?: FileItem[];
 }
 
 export const readDirectory = (path: string) => invoke<FileItem[]>("read_directory", { path });

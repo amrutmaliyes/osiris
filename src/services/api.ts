@@ -562,6 +562,7 @@ export type ProgressSyncContent = {
   time_spent_seconds: number;
   last_opened_at: string;
   completed_at: string | null;
+  series_steps: number | null;
 };
 
 export type ProgressSyncEvent = {

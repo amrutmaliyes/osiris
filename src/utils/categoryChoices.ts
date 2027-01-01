@@ -49,3 +49,20 @@ export function availableFor(
     .reduce((sum, other) => sum + (Number(other.quantity) || 0), 0);
   return Math.max(0, count - taken);
 }
+
+// New rows for the categories just picked, in that order, each starting at a default
+// quantity. "Any category" is sized last, since the categories draw first.
+export function startingRows(
+  picked: CategoryChoice[],
+  rows: { categoryId?: number; quantity: string }[],
+  choices: CategoryChoice[],
+  defaultQuantity = 5,
+) {
+  const start = (choice: CategoryChoice, all: typeof rows) =>
+    String(Math.min(defaultQuantity, Math.max(1, availableFor(choice, all, choices))));
+  const added = picked.map((choice) => ({
+    key: choice.key, questionType: choice.questionType, categoryId: choice.categoryId, quantity: start(choice, rows),
+  }));
+  return added.map((row, i) =>
+    row.categoryId === undefined ? { ...row, quantity: start(picked[i], [...rows, ...added]) } : row);
+}

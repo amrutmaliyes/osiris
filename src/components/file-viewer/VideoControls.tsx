@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useReducer, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from "@/components/ui/Icon";
+import type { SeriesControls } from "./VideoPlayer";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 const EVENTS = ["play", "pause", "timeupdate", "seeking", "durationchange", "progress", "ratechange", "volumechange", "ended"];
@@ -20,9 +21,10 @@ type Props = {
   busy: boolean;
   onUse: () => void;
   onClose?: () => void;
+  series?: SeriesControls;
 };
 
-const VideoControls = forwardRef<HTMLDivElement, Props>(({ video, hidden, busy, onUse, onClose }, ref) => {
+const VideoControls = forwardRef<HTMLDivElement, Props>(({ video, hidden, busy, onUse, onClose, series }, ref) => {
   const { t } = useTranslation("fileViewer");
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [menu, setMenu] = useState<"settings" | "speed" | "audio" | null>(null);
@@ -77,11 +79,13 @@ const VideoControls = forwardRef<HTMLDivElement, Props>(({ video, hidden, busy, 
       {!busy && <div className="absolute inset-0" style={{ background: "rgba(0,0,0,0.6)" }} />}
       {!busy && (
         <div className="absolute flex-row items-center" style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)", pointerEvents: hidden ? "none" : "auto" }}>
-          {button(t("video.restart"), () => seek(0), <MaterialCommunityIcons name="skip-previous" size={48} color="#fff" />, 62)}
+          {button(t(series?.onPrevious ? "video.previous" : "video.restart"), series?.onPrevious ?? (() => seek(0)), <MaterialCommunityIcons name="skip-previous" size={48} color="#fff" />, 62)}
           {skip(t("video.rewind"), -5, false)}
           {button(t(paused ? "video.play" : "video.pause"), toggle, <MaterialCommunityIcons name={paused ? "play-circle" : "pause-circle"} size={48} color="#fff" />, 62)}
           {skip(t("video.forward"), 15, true)}
-          {button(t("video.next"), () => {}, <MaterialCommunityIcons name="skip-next" size={48} color="#fff" />, 62, { disabled: true })}
+          {series?.onEnd ? (
+            <button type="button" onClick={series.onEnd} className="items-center justify-center" style={{ display: "flex", minWidth: 62, height: 62, padding: "0 12px", color: "#fff", fontSize: 18, fontWeight: 700 }}>{t("video.end")}</button>
+          ) : button(t("video.next"), () => series?.onNext?.(), <MaterialCommunityIcons name="skip-next" size={48} color="#fff" />, 62, { disabled: !series?.onNext })}
         </div>
       )}
 

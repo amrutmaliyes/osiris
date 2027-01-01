@@ -9,12 +9,11 @@ import { ThemedText } from "@/components/ui/ThemedText";
 import { useAppTheme } from "@/contexts/ThemeContext";
 import { appAlert } from "@/platform/alert";
 import { type AssignmentCatalog, assignmentService, type GeneratedPaper, getApiErrorCode, type QuestionType } from "@/services/api";
-import { availableFor, type CategoryChoice } from "@/utils/categoryChoices";
+import { availableFor, type CategoryChoice, startingRows } from "@/utils/categoryChoices";
 import { AddCategorySelect, PaperScopeFields, usePaperScope } from "./PaperScope";
 
 type Row = { key: string; questionType: QuestionType | null; categoryId?: number; quantity: string };
 const MAX_PER_ROW = 50; // Same cap as POST /assignments/generate.
-const DEFAULT_COUNT = 5;
 
 // The app's version of the admin panel's automated paper: the details, who it's
 // for (once, for the whole paper), then categories with a number of questions each.
@@ -39,11 +38,8 @@ export function RandomPaper({ catalog, dirty, defaultSchoolName, onCreated, onRe
   const isValid = (row: Row) => Number(row.quantity) >= 1 && Number(row.quantity) <= maxFor(row);
   const total = rows.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0);
 
-  const addRow = (choice: CategoryChoice) => {
-    const { questionType, categoryId } = choice;
-    const quantity = String(Math.min(DEFAULT_COUNT, Math.max(1, maxFor(choice))));
-    setRows((r) => [...r, { key: choice.key, questionType, categoryId, quantity }]);
-  };
+  const addRows = (picked: CategoryChoice[]) =>
+    setRows((r) => [...r, ...startingRows(picked, r, choices)]);
   const setQuantity = (key: string, quantity: string) =>
     setRows((r) => r.map((row) => (row.key === key ? { ...row, quantity } : row)));
 
@@ -120,7 +116,7 @@ export function RandomPaper({ catalog, dirty, defaultSchoolName, onCreated, onRe
             </div>
           );
         })}
-        <AddCategorySelect scope={scope} usedKeys={rows.map((row) => row.key)} onAdd={addRow} />
+        <AddCategorySelect scope={scope} usedKeys={rows.map((row) => row.key)} onAdd={addRows} />
       </div>
 
       <Button title={t("teacher.generate")} onPress={() => void generate()} loading={submitting}
