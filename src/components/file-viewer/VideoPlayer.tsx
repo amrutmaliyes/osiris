@@ -17,6 +17,9 @@ const resumePositions = new Map<string, number>();
 const REPORT_EVERY_S = 5;
 const MEDIA_ERRORS = ["", "MEDIA_ERR_ABORTED", "MEDIA_ERR_NETWORK", "MEDIA_ERR_DECODE", "MEDIA_ERR_SRC_NOT_SUPPORTED"];
 
+/** Moves through a step series. Each is set only when it applies to the step on screen. */
+export type SeriesControls = { onPrevious?: () => void; onNext?: () => void; /** Set on the last step: closes the series. */ onEnd?: () => void };
+
 type Props = {
   source: string; userId?: number | null; contentUri?: string; contentName?: string; onClose?: () => void;
   /** Seconds of playback since the last call. */
@@ -26,11 +29,12 @@ type Props = {
   /** Pauses playback when it turns true (one-way: resuming is left to the user). */
   paused?: boolean;
   resizeMode?: "fit" | "fill" | "zoom";
+  series?: SeriesControls;
   /** Overlays drawn above the video (e.g. chapter quick access). */
   children?: React.ReactNode;
 };
 
-export default function VideoPlayer({ source, userId, contentUri, contentName, onClose, onPlayed, startAt, paused = false, resizeMode = "zoom", children }: Props) {
+export default function VideoPlayer({ source, userId, contentUri, contentName, onClose, onPlayed, startAt, paused = false, resizeMode = "zoom", series, children }: Props) {
   const { t } = useTranslation("fileViewer");
   const [error, setError] = useState<string | null>(null);
   const [isBuffering, setIsBuffering] = useState(true);
@@ -138,6 +142,8 @@ export default function VideoPlayer({ source, userId, contentUri, contentName, o
         <p style={{ color: "white", fontSize: 16, marginBottom: 20, textAlign: "center", maxWidth: 560 }}>{error}</p>
         <div className="flex-row" style={{ marginTop: 20 }}>
           <button type="button" style={retryButton} onClick={() => setAttempt((a) => a + 1)}><span style={{ color: "#fff", fontWeight: 600, fontSize: 16 }}>{t("video.retry")}</span></button>
+          {/* A damaged step must not block the ones after it: they can't be reached from the list. */}
+          {series?.onNext && <button type="button" style={{ ...retryButton, marginLeft: 10 }} onClick={series.onNext}><span style={{ color: "#fff", fontWeight: 600, fontSize: 16 }}>{t("video.next")}</span></button>}
           {onClose && <button type="button" style={{ ...retryButton, marginLeft: 10 }} onClick={onClose}><span style={{ color: "#fff", fontWeight: 600, fontSize: 16 }}>{t("video.close")}</span></button>}
         </div>
       </div>
@@ -149,7 +155,8 @@ export default function VideoPlayer({ source, userId, contentUri, contentName, o
       <video ref={video} key={`${src}-${attempt}`} src={src} autoPlay onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause(); }} className="h-full w-full" style={{ objectFit: { fit: "contain", fill: "fill", zoom: "cover" }[resizeMode] as "cover", background: "#000" }}
         // Mobile's onReady (every READY, including after a stall): checkpoint 1%.
         onCanPlay={() => { if (isBuffering) { setIsBuffering(false); track({ eventType: "checkpoint", progressPercent: 1 }); } }}
-        onLoadedMetadata={(e) => { const at = resumePositions.get(source) ?? startAt; if (at) e.currentTarget.currentTime = at; }}
+        // A step of a series always starts from its beginning.
+        onLoadedMetadata={(e) => { const at = series ? 0 : resumePositions.get(source) ?? startAt; if (at) e.currentTarget.currentTime = at; }}
         onWaiting={() => setIsBuffering(true)} onPlaying={() => { setIsBuffering(false); wake(); }} onPause={() => { report(); setIdle(false); }} onTimeUpdate={onTimeUpdate} onSeeking={report}
         onEnded={() => { report(); resumePositions.delete(source); setIsBuffering(false); }}
         onError={onVideoError} />
@@ -159,7 +166,7 @@ export default function VideoPlayer({ source, userId, contentUri, contentName, o
           <p style={{ color: "#ffffff", marginTop: 12 }}>{t("encryptedVideo.preparing")}</p>
         </div>
       )}
-      <VideoControls ref={controls} key={`controls-${src}-${attempt}`} video={video} hidden={paused || (idle && !isBuffering)} busy={isBuffering} onUse={wake} onClose={onClose} />
+      <VideoControls ref={controls} key={`controls-${src}-${attempt}`} video={video} hidden={paused || (idle && !isBuffering)} busy={isBuffering} onUse={wake} onClose={onClose} series={series} />
       {children}
     </div>
   );

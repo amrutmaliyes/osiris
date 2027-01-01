@@ -18,7 +18,7 @@ import { AnnotationLayer } from "./AnnotationLayer";
 import { ChapterQuickAccess, type QuickAccessMode } from "./ChapterQuickAccess";
 import PdfViewer from "./PdfViewer";
 import QuizViewer from "./QuizViewer";
-import VideoPlayer from "./VideoPlayer";
+import VideoPlayer, { type SeriesControls } from "./VideoPlayer";
 
 const MAX_RETRY_ATTEMPTS = 3;
 
@@ -48,7 +48,7 @@ const extensionFor = (mime: string) => Object.entries(MIME_TYPES).find(([, m]) =
 const toProgressContentType = (mime: string): ProgressContentType =>
   mime.includes("video") ? "video" : mime.includes("pdf") ? "pdf" : mime.includes("xml") ? "quiz" : mime.includes("image") ? "image" : "other";
 
-export type ViewerFile = { uri: string; name: string; mimeType: string };
+export type ViewerFile = { uri: string; name: string; mimeType: string; /** The clips, for a step series. */ steps?: ViewerFile[] };
 
 type Props = {
   visible: boolean; fileUri: string; mimeType: string; fileName?: string; userId?: number | null; onClose: () => void;
@@ -63,14 +63,39 @@ type Props = {
   paused?: boolean;
   /** Where to continue: seconds into a video, or a page of a PDF. */
   startAt?: number;
+  /** The clips of a step series: they play one after the other, by Next, in this viewer. */
+  steps?: ViewerFile[];
 };
 
 /** PDFs from these categories get the quick-access button; picks open beside them (60/40) instead of on top. */
 const SPLIT_PARENTS = ["lessonplan", "textbooks"];
 
-export default function FileViewer({
-  visible, fileUri, fileName, userId, mimeType, onClose, chapterCategories, resolveChapterFile, embedded, videoResizeMode, paused = false, startAt,
-}: Props) {
+export default function FileViewer({ steps, ...props }: Props) {
+  return steps?.length ? <SeriesViewer key={props.fileUri} {...props} steps={steps} /> : <SingleViewer {...props} />;
+}
+
+function SeriesViewer({ steps, ...props }: Props & { steps: ViewerFile[] }) {
+  const [index, setIndex] = useState(0);
+  const step = steps[index];
+  const isLast = index === steps.length - 1;
+  // Plain values, not updaters: a double click on Next must move one step, not two.
+  const series = {
+    onPrevious: index > 0 ? () => setIndex(index - 1) : undefined,
+    onNext: isLast ? undefined : () => setIndex(index + 1),
+    onEnd: isLast ? props.onClose : undefined,
+  };
+  return <SingleViewer {...props} fileUri={step.uri} fileName={step.name} mimeType={step.mimeType} listName={props.fileName} series={series} />;
+}
+
+type SingleProps = Omit<Props, "steps"> & {
+  series?: SeriesControls;
+  /** The name the chapter's lists show for this file, when it isn't its own (a step of a series). */
+  listName?: string;
+};
+
+function SingleViewer({
+  visible, fileUri, fileName, userId, mimeType, onClose, chapterCategories, resolveChapterFile, embedded, videoResizeMode, paused = false, startAt, series, listName,
+}: SingleProps) {
   const { t } = useTranslation("fileViewer");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -156,8 +181,8 @@ export default function FileViewer({
   let body: React.ReactNode = null;
   if (isVideo) {
     body = (
-      <VideoPlayer source={fileUri} startAt={startAt} {...common} onPlayed={onPlayed} paused={paused || quickMode !== null} resizeMode={videoResizeMode}>
-        {quickAccess([contentName], (f) => setChapterFile(resolveChapterFile!(f)))}
+      <VideoPlayer source={fileUri} startAt={startAt} {...common} onPlayed={onPlayed} paused={paused || quickMode !== null} resizeMode={videoResizeMode} series={series}>
+        {quickAccess([listName ?? contentName], (f) => setChapterFile(resolveChapterFile!(f)))}
       </VideoPlayer>
     );
   } else if (resolvedMime === "application/xml") body = xmlContent !== null ? <QuizViewer xmlContent={xmlContent} {...common} onShown={onShown} /> : null;
@@ -190,7 +215,7 @@ export default function FileViewer({
                   {sideButtons}
                 </div>
               )}
-              <FileViewer key={chapterFile.uri} embedded visible fileUri={chapterFile.uri} fileName={chapterFile.name} mimeType={chapterFile.mimeType}
+              <FileViewer key={chapterFile.uri} embedded visible fileUri={chapterFile.uri} fileName={chapterFile.name} mimeType={chapterFile.mimeType} steps={chapterFile.steps}
                 userId={userId} onClose={closeSide} videoResizeMode={sideMax ? "fill" : "fit"}
                 // Same as the full-screen player: browsing chapter resources pauses the video.
                 paused={quickMode !== null} />
@@ -241,7 +266,7 @@ export default function FileViewer({
         <AnnotationLayer active={penOn} onActiveChange={setPenOn} buttonHidden={quickMode !== null || (!!chapterFile && !isSplitParent)}>{body}</AnnotationLayer>
       )}
       {chapterFile && !isSplitParent && (
-        <FileViewer visible fileUri={chapterFile.uri} fileName={chapterFile.name} mimeType={chapterFile.mimeType} userId={userId} onClose={() => setChapterFile(null)} />
+        <FileViewer visible fileUri={chapterFile.uri} fileName={chapterFile.name} mimeType={chapterFile.mimeType} steps={chapterFile.steps} userId={userId} onClose={() => setChapterFile(null)} />
       )}
     </div>
   );
