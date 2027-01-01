@@ -78,11 +78,18 @@ function SeriesViewer({ steps, ...props }: Props & { steps: ViewerFile[] }) {
   const [index, setIndex] = useState(0);
   const step = steps[index];
   const isLast = index === steps.length - 1;
-  // Plain values, not updaters: a double click on Next must move one step, not two.
+  // The next step's buttons appear where the last one's were, so the second half of a double click would
+  // skip a step, or press End. Each move ignores further presses for a moment.
+  const movedAt = useRef(0);
+  const once = (move: () => void) => () => {
+    if (Date.now() - movedAt.current < 700) return;
+    movedAt.current = Date.now();
+    move();
+  };
   const series = {
-    onPrevious: index > 0 ? () => setIndex(index - 1) : undefined,
-    onNext: isLast ? undefined : () => setIndex(index + 1),
-    onEnd: isLast ? props.onClose : undefined,
+    onPrevious: index > 0 ? once(() => setIndex(index - 1)) : undefined,
+    onNext: isLast ? undefined : once(() => setIndex(index + 1)),
+    onEnd: isLast ? once(props.onClose) : undefined,
   };
   return <SingleViewer {...props} fileUri={step.uri} fileName={step.name} mimeType={step.mimeType} listName={props.fileName} series={series} />;
 }
