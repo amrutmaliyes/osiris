@@ -119,6 +119,8 @@ export default function VideoPlayer({ source, userId, contentUri, contentName, o
   // Space plays and pauses wherever the focus is, except on a control reached with the keyboard,
   // which Space presses as usual. Only the player on top listens (one can be open over another).
   const root = useRef<HTMLDivElement>(null);
+  // The button pressed to get to this step went with the last player; without focus in here, Escape isn't heard.
+  useEffect(() => { if (document.activeElement === document.body) root.current?.focus(); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const v = video.current, target = e.target as HTMLElement;

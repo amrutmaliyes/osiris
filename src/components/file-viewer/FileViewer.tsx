@@ -188,7 +188,8 @@ function SingleViewer({
   let body: React.ReactNode = null;
   if (isVideo) {
     body = (
-      <VideoPlayer source={fileUri} startAt={startAt} {...common} onPlayed={onPlayed} paused={paused || quickMode !== null} resizeMode={videoResizeMode} series={series}>
+      // Keyed: each step of a series gets its own player, which reports what was watched as it goes.
+      <VideoPlayer key={fileUri} source={fileUri} startAt={startAt} {...common} onPlayed={onPlayed} paused={paused || quickMode !== null} resizeMode={videoResizeMode} series={series}>
         {quickAccess([listName ?? contentName], (f) => setChapterFile(resolveChapterFile!(f)))}
       </VideoPlayer>
     );
