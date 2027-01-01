@@ -35,8 +35,8 @@ export function SplashScreen({ onAnimationComplete }: { onAnimationComplete: () 
   }, [onAnimationComplete]);
   return (
     <div className="fixed inset-0 z-10 overflow-hidden" style={{ background: colors.background }}>
-      <img src={splashImage} alt="PowerBrave E-Learning" className="absolute inset-0 h-full w-full object-cover"
-        style={{ opacity: fading ? 0 : 1, transition: "opacity 800ms cubic-bezier(0.5,1,0.89,1)" }} />
+      <img src={splashImage} alt="PowerBrave E-Learning" className="splash-image absolute inset-0 h-full w-full"
+        style={{ background: "#091525", opacity: fading ? 0 : 1, transition: "opacity 800ms cubic-bezier(0.5,1,0.89,1)" }} />
     </div>
   );
 }
