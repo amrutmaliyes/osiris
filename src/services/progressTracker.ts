@@ -33,6 +33,8 @@ type TrackProgressEvent = {
   eventValue?: number;
   /** A part of a video or book that was really seen; completes the item once enough was. */
   seen?: SeenPart;
+  /** Every clip of the step series the item belongs to, sent when it is opened. */
+  series?: { uri: string; name: string }[];
   detail?: Record<string, unknown>;
 };
 
@@ -73,13 +75,14 @@ export const trackProgressEvent = async (event: TrackProgressEvent): Promise<voi
     isCompleted: event.isCompleted,
     addSeconds: event.secondsSpent,
     seen: event.seen,
+    series: event.series,
   });
   const finishedNow = !!event.seen && !!result?.newlyCompleted;
 
   const minutes = (event.secondsSpent ?? 0) / 60;
   // Re-finishing something already completed (rewatch, paging back to the last page) isn't a new completion.
   // Counted here, not by the viewers: a quiz is already complete at its last answer, before quiz_completed.
-  const completedItems = result?.newlyCompleted ? 1 : 0;
+  const completedItems = result?.countsAsCompleted ? 1 : 0;
   if (minutes || event.quizQuestionsAnswered || completedItems || event.sessions) {
     await incrementUserDailyProgress({
       userId: event.userId,

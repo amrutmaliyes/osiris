@@ -29,3 +29,43 @@ export function groupSeriesSteps<T extends StepFile<T>>(files: T[]): T[] {
     return [entry];
   });
 }
+
+type ProgressRow = {
+  contentUri: string; contentName: string; progressPercent: number; isCompleted: number | boolean;
+  timeSpentSeconds: number; lastUpdatedAt: string; /** JSON of every clip, { uri, name }, when the row is a clip of a series. */ series?: string | null;
+};
+export type SeriesProgress = { steps?: { uri: string; name: string }[]; /** The clip to go on with. */ startStep?: number };
+
+/** Replaces the progress rows of a series' clips with one, counted over all its clips, opened or not. */
+export function mergeSeriesProgress<T extends ProgressRow>(rows: T[]): (T & SeriesProgress)[] {
+  const merged = new Map<string, { steps: { uri: string; name: string }[]; rows: T[] }>();
+  const out: (T | { steps: { uri: string; name: string }[]; rows: T[] })[] = [];
+  for (const row of rows) {
+    if (!row.series) { out.push(row); continue; }
+    const steps = JSON.parse(row.series) as { uri: string; name: string }[];
+    const entry = merged.get(steps[0].uri);
+    if (entry) { entry.rows.push(row); continue; }
+    const added = { steps, rows: [row] };
+    merged.set(steps[0].uri, added);
+    out.push(added);
+  }
+  return out.map((entry) => {
+    if (!("rows" in entry)) return entry;
+    const { steps } = entry;
+    const at = steps.map((s) => entry.rows.find((r) => r.contentUri === s.uri));
+    const open = at.findIndex((r) => !r?.isCompleted);
+    // Times are whole seconds: leaving one clip and opening the next often tie, and the later clip is the one left.
+    const last = at.reduce((best, r, i) => (r && r.lastUpdatedAt >= (at[best]?.lastUpdatedAt ?? "") ? i : best), 0);
+    return {
+      ...entry.rows[0],
+      contentUri: steps[0].uri,
+      contentName: groupSeriesSteps(steps)[0].name,
+      progressPercent: at.reduce((sum, r) => sum + (r ? Number(r.progressPercent) : 0), 0) / steps.length,
+      isCompleted: open === -1,
+      timeSpentSeconds: entry.rows.reduce((sum, r) => sum + Number(r.timeSpentSeconds), 0),
+      lastUpdatedAt: at[last]?.lastUpdatedAt ?? entry.rows[0].lastUpdatedAt,
+      steps,
+      startStep: !at[last]?.isCompleted ? last : last + 1 < steps.length ? last + 1 : Math.max(0, open),
+    };
+  });
+}

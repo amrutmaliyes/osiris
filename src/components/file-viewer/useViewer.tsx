@@ -6,7 +6,7 @@ import { API_BASE_URL } from "@/services/api";
 import { useCurrentUserId } from "@/utils/currentUser";
 import FileViewer, { getMimeType, type ViewerFile } from "./FileViewer";
 
-type OpenFile = Pick<FileItem, "uri" | "name" | "steps">;
+type OpenFile = Pick<FileItem, "uri" | "name"> & { steps?: { uri: string; name: string }[] };
 type Resolve = (file: OpenFile) => ViewerFile;
 
 const withSteps = (resolve: Resolve): Resolve => (file) => ({ ...resolve(file), steps: file.steps?.map(resolve) });

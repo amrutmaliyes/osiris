@@ -61,7 +61,7 @@ type Props = {
   videoResizeMode?: "fit" | "fill";
   /** Pauses a video opened in this viewer (one-way: resuming is left to the user). */
   paused?: boolean;
-  /** Where to continue: seconds into a video, or a page of a PDF. */
+  /** Where to continue: seconds into a video, a page of a PDF, or which clip of a series (from 0). */
   startAt?: number;
   /** The clips of a step series: they play one after the other, by Next, in this viewer. */
   steps?: ViewerFile[];
@@ -74,9 +74,10 @@ export default function FileViewer({ steps, ...props }: Props) {
   return steps?.length ? <SeriesViewer key={props.fileUri} {...props} steps={steps} /> : <SingleViewer {...props} />;
 }
 
-function SeriesViewer({ steps, ...props }: Props & { steps: ViewerFile[] }) {
-  const [index, setIndex] = useState(0);
+function SeriesViewer({ steps, startAt, ...props }: Props & { steps: ViewerFile[] }) {
+  const [index, setIndex] = useState(startAt ?? 0);
   const step = steps[index];
+  const clips = steps.map(({ uri, name }) => ({ uri, name }));
   const isLast = index === steps.length - 1;
   // The next step's buttons appear where the last one's were, so the second half of a double click would
   // skip a step, or press End. Each move ignores further presses for a moment.
@@ -91,17 +92,19 @@ function SeriesViewer({ steps, ...props }: Props & { steps: ViewerFile[] }) {
     onNext: isLast ? undefined : once(() => setIndex(index + 1)),
     onEnd: isLast ? once(props.onClose) : undefined,
   };
-  return <SingleViewer {...props} fileUri={step.uri} fileName={step.name} mimeType={step.mimeType} listName={props.fileName} series={series} />;
+  return <SingleViewer {...props} fileUri={step.uri} fileName={step.name} mimeType={step.mimeType} listName={props.fileName} series={series} clips={clips} />;
 }
 
 type SingleProps = Omit<Props, "steps"> & {
   series?: SeriesControls;
   /** The name the chapter's lists show for this file, when it isn't its own (a step of a series). */
   listName?: string;
+  /** All clips of the series, kept with each clip's progress. */
+  clips?: { uri: string; name: string }[];
 };
 
 function SingleViewer({
-  visible, fileUri, fileName, userId, mimeType, onClose, chapterCategories, resolveChapterFile, embedded, videoResizeMode, paused = false, startAt, series, listName,
+  visible, fileUri, fileName, userId, mimeType, onClose, chapterCategories, resolveChapterFile, embedded, videoResizeMode, paused = false, startAt, series, listName, clips,
 }: SingleProps) {
   const { t } = useTranslation("fileViewer");
   const [isLoading, setIsLoading] = useState(false);
@@ -123,7 +126,7 @@ function SingleViewer({
   // Which file's pages or questions are on screen; time spent loading, or on a file that fails, isn't counted.
   const [shownUri, setShownUri] = useState("");
   const onShown = useCallback(() => setShownUri(fileUri), [fileUri]);
-  const onPlayed = useViewingSession(visible, !!fileUri && shownUri === fileUri, userId, fileUri, contentName, contentType);
+  const onPlayed = useViewingSession(visible, !!fileUri && shownUri === fileUri, userId, fileUri, contentName, contentType, clips);
   const isSplitParent = !!resolveChapterFile && !!chapterCategories?.some((c) => SPLIT_PARENTS.includes(c.id) && c.files.some((f) => f.name === contentName));
   const closeSide = useCallback(() => { setChapterFile(null); setSideMax(false); }, []);
   // Focus moves into the full-window viewer (so Escape reaches it), stays there, and returns on close.

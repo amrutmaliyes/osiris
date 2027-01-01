@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import * as SQLite from "@/platform/sqlite";
 import { getTopFolderUnderContentRoot, sortFolderLabels, type ContentSyncRow } from "./contentFolder";
 import { logger } from "./logger";
+import { mergeSeriesProgress, type SeriesProgress } from "@/utils/seriesSteps";
 import { COMPLETE_AT, markSeen, seenPercent, type SeenPart } from "./viewing";
 
 class DatabaseError extends Error {
@@ -107,6 +108,8 @@ export interface ContentProgressInput {
   addSeconds?: number;
   /** A part that was really seen. Progress and completion follow from all parts seen so far. */
   seen?: SeenPart;
+  /** Every clip of the step series this item belongs to; Progress shows those as one item. */
+  series?: { uri: string; name: string }[];
 }
 
 export interface DailyProgressInput {
@@ -131,7 +134,7 @@ export interface RecentActivityInput {
   detail?: Record<string, unknown>;
 }
 
-export interface ContinueLearningItem {
+export interface ContinueLearningItem extends SeriesProgress {
   contentUri: string;
   contentName: string;
   contentType: ProgressContentType;
@@ -457,6 +460,10 @@ const initializeDatabase = async (): Promise<boolean> => {
       // Added after release: which parts were really seen (see utils/viewing.ts).
       if (!progressColumns.some((c) => c.name === "seen_map")) {
         await conn.execAsync("ALTER TABLE user_content_progress ADD COLUMN seen_map TEXT");
+      }
+      // Added after release: the clips of the step series the item belongs to (JSON of { uri, name }).
+      if (!progressColumns.some((c) => c.name === "series")) {
+        await conn.execAsync("ALTER TABLE user_content_progress ADD COLUMN series TEXT");
       }
 
       await conn.execAsync(`
@@ -872,11 +879,11 @@ const getCurrentDateKey = (date = new Date()): string => {
  */
 export const upsertUserContentProgress = async (
   input: ContentProgressInput
-): Promise<{ newlyCompleted: boolean; progressPercent: number } | null> => {
+): Promise<{ newlyCompleted: boolean; countsAsCompleted: boolean; progressPercent: number } | null> => {
   return withTransaction(async (db) => {
     try {
-      const existing = await db.getFirstAsync<{ isCompleted: number; progressPercent: number; seenMap: string | null }>(
-        "SELECT is_completed AS isCompleted, progress_percent AS progressPercent, seen_map AS seenMap FROM user_content_progress WHERE user_id = ? AND content_uri = ?",
+      const existing = await db.getFirstAsync<{ isCompleted: number; progressPercent: number; seenMap: string | null; series: string | null }>(
+        "SELECT is_completed AS isCompleted, progress_percent AS progressPercent, seen_map AS seenMap, series FROM user_content_progress WHERE user_id = ? AND content_uri = ?",
         [input.userId, input.contentUri]
       );
       const seenMap = input.seen ? markSeen(existing?.seenMap, input.seen) : null;
@@ -888,9 +895,9 @@ export const upsertUserContentProgress = async (
         `INSERT INTO user_content_progress (
           user_id, content_uri, content_name, content_type,
           last_position, total_units, progress_percent, is_completed,
-          last_opened_at, last_updated_at, completed_at, time_spent_seconds, seen_map
+          last_opened_at, last_updated_at, completed_at, time_spent_seconds, seen_map, series
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?, ?, ?)
         ON CONFLICT(user_id, content_uri) DO UPDATE SET
           content_name = excluded.content_name,
           content_type = excluded.content_type,
@@ -902,7 +909,8 @@ export const upsertUserContentProgress = async (
           last_updated_at = CURRENT_TIMESTAMP,
           completed_at = COALESCE(user_content_progress.completed_at, excluded.completed_at),
           time_spent_seconds = COALESCE(user_content_progress.time_spent_seconds, 0) + excluded.time_spent_seconds,
-          seen_map = COALESCE(excluded.seen_map, user_content_progress.seen_map)`,
+          seen_map = COALESCE(excluded.seen_map, user_content_progress.seen_map),
+          series = COALESCE(excluded.series, user_content_progress.series)`,
         [
           input.userId,
           input.contentUri,
@@ -915,10 +923,21 @@ export const upsertUserContentProgress = async (
           completes ? new Date().toISOString() : null,
           Math.max(0, input.addSeconds ?? 0),
           seenMap,
+          input.series ? JSON.stringify(input.series) : null,
         ]
       );
+      const newlyCompleted = completes && !existing?.isCompleted;
+      // A series counts as completed once, with its last unfinished clip.
+      const clips = newlyCompleted && existing?.series ? (JSON.parse(existing.series) as { uri: string }[]).map((c) => c.uri) : [];
+      const done = clips.length
+        ? await db.getFirstAsync<{ n: number }>(
+            `SELECT COUNT(*) AS n FROM user_content_progress WHERE user_id = ? AND is_completed = 1 AND content_uri IN (${clips.map(() => "?").join(", ")})`,
+            [input.userId, ...clips]
+          )
+        : null;
       return {
-        newlyCompleted: completes && !existing?.isCompleted,
+        newlyCompleted,
+        countsAsCompleted: newlyCompleted && (!clips.length || done?.n === clips.length),
         progressPercent: Math.max(existing?.progressPercent ?? 0, completes ? 100 : clampedProgress ?? 0),
       };
     } catch (error) {
@@ -1056,15 +1075,7 @@ const calculateStreakDays = (dates: string[]): number => {
   return streak;
 };
 
-type ProgressRowForFolders = {
-  contentUri: string;
-  contentType: ProgressContentType;
-  progressPercent: number;
-  lastPosition: number;
-  isCompleted: number;
-  lastUpdatedAt: string;
-  timeSpentSeconds: number;
-};
+type ProgressRowForFolders = Omit<ContinueLearningItem, "isCompleted"> & { isCompleted: number | boolean; timeSpentSeconds: number; series: string | null };
 
 const buildFolderAggregates = (
   rows: ProgressRowForFolders[],
@@ -1202,7 +1213,7 @@ export const getUserProgressDashboard = async (
     );
 
     // Assessment papers are only read, so they have no progress; they show in Recent Activity.
-    const continueLearning = await database.getAllAsync<ContinueLearningItem>(
+    const progressRows = mergeSeriesProgress(await database.getAllAsync<ProgressRowForFolders>(
       `SELECT
         content_uri AS contentUri,
         content_name AS contentName,
@@ -1212,40 +1223,28 @@ export const getUserProgressDashboard = async (
         total_units AS totalUnits,
         is_completed AS isCompleted,
         last_opened_at AS lastOpenedAt,
-        last_updated_at AS lastUpdatedAt
-       FROM user_content_progress
-       WHERE user_id = ? AND content_type <> 'paper'
-       ORDER BY is_completed ASC, last_updated_at DESC
-       LIMIT 12`,
-      [userId]
-    );
-
-    const breakdown = await database.getAllAsync<ProgressBreakdown>(
-      `SELECT
-        content_type AS contentType,
-        COUNT(*) AS itemCount,
-        SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS completedCount,
-        ROUND(AVG(progress_percent), 1) AS averageProgress
-       FROM user_content_progress
-       WHERE user_id = ? AND content_type <> 'paper'
-       GROUP BY content_type
-       ORDER BY itemCount DESC`,
-      [userId]
-    );
-
-    const progressRows = await database.getAllAsync<ProgressRowForFolders>(
-      `SELECT
-        content_uri AS contentUri,
-        content_type AS contentType,
-        progress_percent AS progressPercent,
-        last_position AS lastPosition,
-        is_completed AS isCompleted,
         last_updated_at AS lastUpdatedAt,
-        COALESCE(time_spent_seconds, 0) AS timeSpentSeconds
+        COALESCE(time_spent_seconds, 0) AS timeSpentSeconds,
+        series
        FROM user_content_progress
-       WHERE user_id = ? AND content_type <> 'paper'`,
+       WHERE user_id = ? AND content_type <> 'paper'
+       ORDER BY last_updated_at DESC`,
       [userId]
-    );
+    ));
+
+    const continueLearning = [...progressRows]
+      .sort((a, b) => Number(a.isCompleted) - Number(b.isCompleted) || b.lastUpdatedAt.localeCompare(a.lastUpdatedAt))
+      .slice(0, 12);
+
+    const breakdown: ProgressBreakdown[] = [...new Set(progressRows.map((r) => r.contentType))].map((contentType) => {
+      const items = progressRows.filter((r) => r.contentType === contentType);
+      return {
+        contentType,
+        itemCount: items.length,
+        completedCount: items.filter((r) => r.isCompleted).length,
+        averageProgress: Math.round((items.reduce((sum, r) => sum + Number(r.progressPercent ?? 0), 0) / items.length) * 10) / 10,
+      };
+    }).sort((a, b) => b.itemCount - a.itemCount);
 
     const { classBreakdown, classContentTypeBreakdown } = buildFolderAggregates(
       progressRows,
@@ -1271,15 +1270,22 @@ export const getUserProgressDashboard = async (
          GROUP BY content_uri
        ) latest ON latest.id = a.id
        LEFT JOIN user_content_progress p ON p.user_id = a.user_id AND p.content_uri = a.content_uri
-       ORDER BY a.id DESC
-       LIMIT 20`,
+       ORDER BY a.id DESC`,
       [userId, ...MEANINGFUL_ACTIVITY]
     );
-    const recentActivity = recentActivityRows.map((row) => ({
-      ...row,
-      isCompleted: Boolean(row.isCompleted),
-      progressPercent: Number(row.progressPercent ?? 0),
-    }));
+    const seriesOf = new Map(progressRows.flatMap((item) => (item.steps ?? []).map((step) => [step.uri, item] as const)));
+    const shownSeries = new Set<string>();
+    const recentActivity = recentActivityRows.flatMap((row) => {
+      const item = seriesOf.get(row.contentUri);
+      if (!item) return [{ ...row, isCompleted: Boolean(row.isCompleted), progressPercent: Number(row.progressPercent ?? 0) }];
+      if (shownSeries.has(item.contentUri)) return [];
+      shownSeries.add(item.contentUri);
+      const { contentUri, contentName, progressPercent } = item;
+      const isCompleted = Boolean(item.isCompleted);
+      // One finished clip doesn't finish the series.
+      const eventType = row.eventType === "completed" && !isCompleted ? "opened" : row.eventType;
+      return [{ ...row, contentUri, contentName, progressPercent, isCompleted, eventType }];
+    }).slice(0, 20);
 
     return {
       summary: {
@@ -1290,8 +1296,8 @@ export const getUserProgressDashboard = async (
       },
       continueLearning: continueLearning.map((item) => ({
         ...item,
-        isCompleted: Boolean((item as unknown as { isCompleted: number }).isCompleted),
-        progressPercent: Boolean((item as unknown as { isCompleted: number }).isCompleted)
+        isCompleted: Boolean(item.isCompleted),
+        progressPercent: Boolean(item.isCompleted)
           ? Math.max(100, Number(item.progressPercent ?? 0))
           : Number(item.progressPercent ?? 0),
       })),
