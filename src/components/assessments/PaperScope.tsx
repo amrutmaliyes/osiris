@@ -87,8 +87,8 @@ export function PaperScopeFields({ scope }: { scope: PaperScope }) {
   );
 }
 
-/** A searchable list of the categories not on the paper yet, with how many questions each has. */
-export function AddCategorySelect({ scope, usedKeys, onAdd }: { scope: PaperScope; usedKeys: string[]; onAdd: (choice: CategoryChoice) => void }) {
+/** A searchable list of the categories not on the paper yet, with how many questions each has. Adds everything ticked, in the order it was ticked. */
+export function AddCategorySelect({ scope, usedKeys, onAdd }: { scope: PaperScope; usedKeys: string[]; onAdd: (choices: CategoryChoice[]) => void }) {
   const { colors } = useAppTheme();
   const { t } = useTranslation("content");
   const unused = scope.choices.filter((choice) => !usedKeys.includes(choice.key));
@@ -96,9 +96,12 @@ export function AddCategorySelect({ scope, usedKeys, onAdd }: { scope: PaperScop
   if (unused.length === 0) return null;
   return (
     <div className="flex-row flex-wrap items-center">
-      <AssessmentSelect title={t("teacher.addCategory")} value={null} searchable
-        options={unused.map((c) => ({ id: c.key, label: scope.counted ? `${scope.labelFor(c)} (${c.count})` : scope.labelFor(c) }))}
-        onChange={(key) => { const choice = unused.find((c) => c.key === key); if (choice) onAdd(choice); }} />
+      <AssessmentSelect title={t("teacher.addCategory")}
+        options={unused.map((c) => ({ id: c.key, label: scope.labelFor(c), count: scope.counted ? c.count : undefined }))}
+        multi={{
+          confirmLabel: (count) => t("teacher.addCategories", { count }),
+          onConfirm: (keys) => onAdd(keys.flatMap((key) => unused.find((c) => c.key === key) ?? [])),
+        }} />
     </div>
   );
 }
